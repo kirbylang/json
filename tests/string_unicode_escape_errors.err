@@ -1,7 +1,7 @@
 panic: Escape '\u' is not supported at 4
-[line 503] in read_escape()
-[line 472] in read_string()
-[line 396] in lex()
-[line 32] in load_json_from_string()
-[line 21] in load_json()
+[line 467] in read_escape()
+[line 436] in read_string()
+[line 360] in lex()
+[line 30] in load_json_from_string()
+[line 19] in load_json()
 [line 2] in main()
