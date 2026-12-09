@@ -1,0 +1,7 @@
+panic: Expected a digit in the exponent of the number at 2
+[line 564] in read_digits()
+[line 542] in read_number()
+[line 401] in lex()
+[line 32] in load_json_from_string()
+[line 21] in load_json()
+[line 2] in main()
