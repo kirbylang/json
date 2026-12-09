@@ -1,0 +1,152 @@
+
+fun parse(tokens: [Token]): JsonValue {
+    let parser = Parser.new(tokens);
+    let value = parser.parse_value();
+
+    parser.expect_end();
+
+    value
+}
+
+struct Parser {
+    let tokens: [Token];
+    var index: i64;
+}
+
+impl Parser {
+    pub fun new(tokens: [Token]): Self = Self {
+        tokens,
+        index: 0
+    };
+
+    pub fun current_index(self): i64 = self.index;
+
+    pub fun current(self): Token =
+        if (self.index < self.tokens.len())
+            self.tokens[self.index]
+        else
+            @panic("Unexpected end of token stream");
+
+    pub fun advance(self): unit {
+        self.index = self.index + 1;
+    }
+
+    pub fun expect(self, description: string): Token {
+        if (self.index < self.tokens.len()) {
+            let token = self.tokens[self.index];
+            self.advance();
+            token
+        } else
+           @panic($"Expected {description} but reached end of input")
+    }
+
+    pub fun expect_end(self): unit {
+        if (self.index < self.tokens.len()) {
+            @panic($"Unexpected '{self.tokens[self.index]}' after the JSON value");
+        }
+    }
+
+    pub fun parse_value(self): JsonValue {
+        let token = self.current();
+
+        match (token) {
+            Token::LeftBrace => self.parse_object(),
+            Token::LeftBracket => self.parse_array(),
+            Token::Bool(value) => {
+                self.advance();
+                JsonValue::Bool(value)
+            },
+            Token::Null => {
+                self.advance();
+                JsonValue::Null
+            }
+            Token::Number(n) => {
+                self.advance();
+                JsonValue::Number(n)
+            }
+            Token::String(s) => {
+                self.advance();
+                JsonValue::String(s)
+            }
+            Token::RightBrace => @panic("Unexpected '}'"),
+            Token::RightBracket => @panic("Unexpected ']'"),
+            Token::Colon => @panic("Unexpected ':'"),
+            Token::Comma => @panic("Unexpected ','"),
+        }
+    }
+
+    fun parse_object(self): JsonValue {
+        self.advance(); // Consume '{'
+
+        let pairs: [(string, JsonValue)] = [];
+
+        match (self.current()) {
+            Token::RightBrace => {
+                self.advance();
+                return JsonValue::Object(pairs);
+            },
+            _ => {},
+        }
+
+        for (;;) {
+            let key = match (self.expect("object key")) {
+                Token::String(value) => value,
+                token => @panic($"Expected string key but got '{token}'"),
+            };
+
+            match (self.expect("colon")) {
+                Token::Colon => {},
+                _ => @panic("Expected ':' after object key"),
+            };
+
+            let value = self.parse_value();
+
+            pairs.push((key, value));
+
+            match (self.current()) {
+                Token::Comma => {
+                    self.advance();
+                },
+                Token::RightBrace => {
+                    self.advance();
+                    break;
+                },
+                _ => @panic("Expected ',' or '}' in object"),
+            }
+        }
+
+        JsonValue::Object(pairs)
+    }
+
+    fun parse_array(self): JsonValue = {
+        self.advance(); // Consume '['
+
+        let elements: [JsonValue] = [];
+
+        match (self.current()) {
+            Token::RightBracket => {
+                self.advance();
+                return JsonValue::Array(elements);
+            },
+            _ => {},
+        }
+
+        for (;;) {
+            let element = self.parse_value();
+            elements.push(element);
+
+            match (self.current()) {
+                Token::Comma => {
+                    self.advance();
+                },
+                Token::RightBracket => {
+                    self.advance();
+                    break;
+                },
+                _ => @panic("Expected ',' or ']' in array"),
+            }
+        }
+
+        JsonValue::Array(elements)
+    };
+}

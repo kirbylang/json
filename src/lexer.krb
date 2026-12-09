@@ -1,0 +1,234 @@
+enum Token {
+    LeftBrace,
+    RightBrace,
+    LeftBracket,
+    RightBracket,
+    Colon,
+    Comma,
+    String(string),
+    Number(f64),
+    Bool(bool),
+    Null,
+}
+
+impl Display for Token {
+    fun to_string(self): string = match (self) {
+        Token::LeftBrace => "{",
+        Token::RightBrace => "}",
+        Token::LeftBracket => "[",
+        Token::RightBracket => "]",
+        Token::Colon => ":",
+        Token::Comma => ",",
+        Token::String(value) => $"\"{escape_string(value)}\"",
+        Token::Number(value) => value.to_string(),
+        Token::Bool(value) => value.to_string(),
+        Token::Null => "null",
+    };
+}
+
+fun lex(input: string): [Token] {
+    let lexer = Lexer.new(input);
+    let tokens: [Token] = [];
+
+    for (;;) {
+        let char = lexer.current();
+
+        match (char) {
+            // Whitespace
+            " " => { lexer.advance(); },
+            "\t" => { lexer.advance(); },
+            "\n" => { lexer.advance(); },
+            "\r" => { lexer.advance(); },
+
+            "{" => { tokens.push(Token::LeftBrace); lexer.advance(); },
+            "}" => { tokens.push(Token::RightBrace); lexer.advance(); },
+            "[" => { tokens.push(Token::LeftBracket); lexer.advance(); },
+            "]" => { tokens.push(Token::RightBracket); lexer.advance(); },
+            ":" => { tokens.push(Token::Colon); lexer.advance(); },
+            "," => { tokens.push(Token::Comma); lexer.advance(); },
+
+            "t" => { lexer.read_keyword("true"); tokens.push(Token::Bool(true)); },
+            "f" => { lexer.read_keyword("false"); tokens.push(Token::Bool(false)); },
+            "n" => { lexer.read_keyword("null"); tokens.push(Token::Null); },
+
+            "\"" => { tokens.push(Token::String(lexer.read_string())); },
+
+            "-" => { tokens.push(Token::Number(lexer.read_number())) },
+            "0" => { tokens.push(Token::Number(lexer.read_number())) },
+            "1" => { tokens.push(Token::Number(lexer.read_number())) },
+            "2" => { tokens.push(Token::Number(lexer.read_number())) },
+            "3" => { tokens.push(Token::Number(lexer.read_number())) },
+            "4" => { tokens.push(Token::Number(lexer.read_number())) },
+            "5" => { tokens.push(Token::Number(lexer.read_number())) },
+            "6" => { tokens.push(Token::Number(lexer.read_number())) },
+            "7" => { tokens.push(Token::Number(lexer.read_number())) },
+            "8" => { tokens.push(Token::Number(lexer.read_number())) },
+            "9" => { tokens.push(Token::Number(lexer.read_number())) },
+
+            "" => {  break; },
+            c => @panic($"Invalid character: '{c}' at {lexer.current_index()}"),
+        }
+    }
+
+    tokens
+}
+
+struct Lexer {
+    let chars: [string];
+    var index: i64;
+}
+
+impl Lexer {
+    pub fun new(input: string): Self = Self {
+        chars: input.split(""),
+        index: 0
+    };
+
+    pub fun current_index(self): i64 = self.index;
+
+    pub fun current(self): string =
+        if (self.index < self.chars.len())
+            self.chars[self.index]
+        else
+            "";
+
+    pub fun advance(self): unit {
+        self.index = self.index + 1;
+    }
+
+    pub fun read_keyword(self, keyword: string): unit {
+        let chars = keyword.split("");
+
+        for (var i = 0; i < chars.len(); i = i + 1) {
+            let char = chars[i];
+            let current = self.current();
+
+            if (current == "") {
+                @panic($"Unexpected end of input while reading keyword '{keyword}'");
+            } else if (current == char) {
+                self.advance();
+            } else {
+                @panic($"Unexpected character '{current}' while reading keyword '{keyword}'");
+            }
+        }
+    }
+
+    pub fun read_string(self): string {
+        self.advance(); // Opening '"' character
+
+        let result: [string] = [];
+
+        for (;;) {
+            let char = self.current();
+
+            if (char == "") {
+                @panic("Unterminated string");
+            } else if (char == "\"") {
+                self.advance();
+                return @list_join(result, "");
+            } else if (char == "\\") {
+                result.push(self.read_escape());
+            } else if (Self.is_control(char)) {
+                @panic($"Unescaped control character in string at {self.current_index()}");
+            } else {
+                result.push(char);
+                self.advance();
+            }
+        }
+
+        @list_join(result, "")
+    }
+
+    // Kirby strings can't hold \b, \f or a code point, so those escapes are rejected.
+    fun read_escape(self): string {
+        let position = self.current_index();
+
+        self.advance(); // Backslash
+
+        let char = self.current();
+        self.advance();
+
+        match (char) {
+            "\"" => "\"",
+            "\\" => "\\",
+            "/" => "/",
+            "n" => "\n",
+            "r" => "\r",
+            "t" => "\t",
+            "" => @panic("Unterminated string"),
+            "b" => @panic($"Escape '\\b' is not supported at {position}"),
+            "f" => @panic($"Escape '\\f' is not supported at {position}"),
+            "u" => @panic($"Escape '\\u' is not supported at {position}"),
+            c => @panic($"Invalid escape '\\{c}' at {position}"),
+        }
+    }
+
+    pub fun read_number(self): f64 {
+        let result: [string] = [];
+
+        if (self.current() == "-") {
+            result.push("-");
+            self.advance();
+        }
+
+        if (self.current() == "0") {
+            result.push("0");
+            self.advance();
+
+            if (Self.is_digit(self.current())) {
+                @panic($"Leading zero in number at {self.current_index()}");
+            }
+        } else {
+            self.read_digits(result, "integer part");
+        }
+
+        if (self.current() == ".") {
+            result.push(".");
+            self.advance();
+            self.read_digits(result, "fraction");
+        }
+
+        if (self.current() == "e" or self.current() == "E") {
+            result.push("e");
+            self.advance();
+
+            if (self.current() == "+" or self.current() == "-") {
+                result.push(self.current());
+                self.advance();
+            }
+
+            self.read_digits(result, "exponent");
+        }
+
+        @parse_float(@list_join(result, ""))
+    }
+
+    // Reads one or more digits into `result`.
+    fun read_digits(self, result: [string], part: string): unit {
+        let start = self.index;
+
+        for (;;) {
+            let char = self.current();
+
+            if (Self.is_digit(char)) {
+                result.push(char);
+                self.advance();
+            } else {
+                break;
+            }
+        }
+
+        if (self.index == start) {
+            @panic($"Expected a digit in the {part} of the number at {self.current_index()}");
+        }
+    }
+
+    fun is_control(char: string): bool = @str_to_bytes(char)[0] < 32;
+
+    fun is_digit(input: string): bool =
+        input == "0" or input == "1" or
+        input == "2" or input == "3" or
+        input == "4" or input == "5" or
+        input == "6" or input == "7" or
+        input == "8" or input == "9";
+}

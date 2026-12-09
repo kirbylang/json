@@ -1,7 +1,7 @@
 panic: Expected a digit in the integer part of the number at 1
-[line 528] in read_digits()
-[line 488] in read_number()
-[line 362] in lex()
-[line 30] in load_json_from_string()
-[line 19] in load_json()
+[line 222] in read_digits()
+[line 182] in read_number()
+[line 56] in lex()
+[line 16] in load_json_from_string()
+[line 5] in load_json()
 [line 2] in main()
