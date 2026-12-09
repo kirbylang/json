@@ -1,7 +1,0 @@
-fun main(): unit {
-    let json = JsonValue::Array([]);
-
-    json.array_push(JsonValue::Number(1), JsonValue::Number(1), JsonValue::Number(1),);
-
-    @println(json);
-}

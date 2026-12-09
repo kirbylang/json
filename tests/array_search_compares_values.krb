@@ -1,0 +1,11 @@
+// An array is searched by value, so an equal object built later is found
+fun main(): unit {
+    let points = load_json_from_string("[{\"x\": 1}, {\"x\": 2}]");
+    let wanted = load_json_from_string("{\"x\": 2}");
+    let missing = load_json_from_string("{\"x\": 3}");
+
+    @println(points.array_contains(wanted));
+    @println(points.array_index_of(wanted));
+    @println(points.array_contains(missing));
+    @println(points.array_index_of(missing));
+}

@@ -1,0 +1,8 @@
+// An item of an array can be read and replaced by its index
+fun main(): unit {
+    let scores = load_json_from_string("[70, 85, 90]");
+
+    @println(scores.array_get(1));
+    scores.array_set(1, JsonValue::Number(88));
+    @println(scores);
+}

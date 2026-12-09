@@ -1,0 +1,4 @@
+panic: JSON value is not an array
+[line 48] in get_array()
+[line 92] in array_push()
+[line 3] in main()

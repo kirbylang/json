@@ -171,7 +171,7 @@ check_every_file_is_claimed() {
     local claimed="$TMP_DIR/claimed-files.txt"
 
     find "$TESTS_DIR" -mindepth 1 \( -name '.*' -o -name fixtures \) -prune -o \
-        -type f ! -path "$TESTS_DIR/README.md" -print \
+        -type f ! -path "$TESTS_DIR/README.md" ! -name kirby.project.toml -print \
         | LC_ALL=C sort >"$all"
 
     find "$TESTS_DIR" -mindepth 1 \( -name '.*' -o -name fixtures \) -prune -o \

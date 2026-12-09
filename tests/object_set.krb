@@ -1,0 +1,8 @@
+// Setting a key replaces its value where it is, or adds it at the end
+fun main(): unit {
+    let user = load_json_from_string("{\"name\": \"Ana\", \"age\": 31}");
+
+    user.object_set("name", JsonValue::String("Anna"));
+    user.object_set("admin", JsonValue::Bool(true));
+    @println(user);
+}

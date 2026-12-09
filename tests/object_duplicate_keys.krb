@@ -1,0 +1,9 @@
+// A repeated key reads as its last value, and writing it leaves one copy
+fun main(): unit {
+    let config = load_json_from_string("{\"port\": 80, \"host\": \"a\", \"port\": 8080}");
+
+    @println(config.object_get("port"));
+
+    config.object_set("port", JsonValue::Number(443));
+    @println(config);
+}

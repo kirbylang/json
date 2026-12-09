@@ -1,0 +1,7 @@
+// Keys and values are listed in the order of the object
+fun main(): unit {
+    let stock = load_json_from_string("{\"pears\": 4, \"apples\": 9}");
+
+    @println(stock.object_keys());
+    @println(stock.object_values());
+}

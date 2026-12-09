@@ -1,0 +1,14 @@
+fun main(): unit {
+    let json = JsonValue::Object([
+        ("bin", JsonValue::String("bin/main.krb")),
+        ("examples", JsonValue::String("examples")),
+        ("libs", JsonValue::Array([
+            JsonValue::String("src/value.krb"),
+            JsonValue::String("src/lexer.krb"),
+            JsonValue::String("src/parser.krb"),
+            JsonValue::String("src/lib.krb"),
+        ])),
+    ]);
+
+    @println(json);
+}

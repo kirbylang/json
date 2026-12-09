@@ -1,0 +1,8 @@
+// A value in an object is read by its key
+fun main(): unit {
+    let user = load_json_from_string("{\"name\": \"Ana\", \"age\": 31}");
+
+    @println(user.object_has("age"));
+    @println(user.object_get("age"));
+    @println(user.object_has("email"));
+}

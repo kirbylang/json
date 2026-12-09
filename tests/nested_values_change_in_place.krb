@@ -1,0 +1,7 @@
+// A value read from inside a document is the same value, not a copy
+fun main(): unit {
+    let team = load_json_from_string("{\"members\": [\"Ana\"]}");
+
+    team.object_get("members").array_push(JsonValue::String("Ben"));
+    @println(team);
+}

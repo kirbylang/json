@@ -1,0 +1,4 @@
+// Removing a key an object doesn't have stops the program
+fun main(): unit {
+    load_json_from_string("{}").object_remove("email");
+}

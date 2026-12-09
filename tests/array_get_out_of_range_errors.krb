@@ -1,0 +1,4 @@
+// Reading past the end of an array stops the program
+fun main(): unit {
+    load_json_from_string("[70]").array_get(1);
+}

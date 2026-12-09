@@ -1,0 +1,7 @@
+// Removing a key returns its value and keeps the order of the others
+fun main(): unit {
+    let user = load_json_from_string("{\"name\": \"Ana\", \"token\": \"abc\", \"age\": 31}");
+
+    @println(user.object_remove("token"));
+    @println(user);
+}

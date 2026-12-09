@@ -1,0 +1,11 @@
+// Clearing an array leaves it with no items
+fun main(): unit {
+    let cart = load_json_from_string("[\"milk\", \"eggs\"]");
+
+    @println(cart.array_len());
+    @println(cart.array_is_empty());
+
+    cart.array_clear();
+    @println(cart.array_len());
+    @println(cart.array_is_empty());
+}

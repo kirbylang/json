@@ -1,0 +1,4 @@
+// An array method on something that isn't an array stops the program
+fun main(): unit {
+    load_json_from_string("{}").array_push(JsonValue::Null);
+}

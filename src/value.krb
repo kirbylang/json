@@ -63,6 +63,146 @@ impl JsonValue {
         _ => false,
     };
 
+    // Arrays and objects are shared, so a change shows through every value that
+    // holds them. A method used on the wrong kind of value panics.
+
+    // A copy that shares no arrays or objects with the original
+    pub fun copy(self): JsonValue = match (self) {
+        JsonValue::Array(values) =>
+            JsonValue::Array(values.map(fun (value) { value.copy() })),
+        JsonValue::Object(pairs) =>
+            JsonValue::Object(pairs.map(fun (pair) { (pair.0, pair.1.copy()) })),
+        _ => self,
+    };
+
+    pub fun array_len(self): i64 = self.get_array().len();
+
+    pub fun array_is_empty(self): bool = self.get_array().is_empty();
+
+    pub fun array_get(self, index: i64): JsonValue = self.get_array()[index];
+
+    pub fun array_set(self, index: i64, value: JsonValue): unit {
+        let values = self.get_array();
+
+        values[index] = value;
+    }
+
+    // Adds a value at the end
+    pub fun array_push(self, value: JsonValue): unit {
+        self.get_array().push(value);
+    }
+
+    // Adds each value at the end, in order
+    pub fun array_extend(self, new_values: [JsonValue]): unit {
+        let values = self.get_array();
+        let count = new_values.len();
+
+        for (var i = 0; i < count; i = i + 1) {
+            values.push(new_values[i]);
+        }
+    }
+
+    // Removes and returns the last value
+    pub fun array_pop(self): JsonValue = self.get_array().pop();
+
+    // Puts a value at `index`, moving the values after it up
+    pub fun array_insert(self, index: i64, value: JsonValue): unit {
+        self.get_array().insert(index, value);
+    }
+
+    // Removes and returns the value at `index`
+    pub fun array_remove(self, index: i64): JsonValue = self.get_array().remove(index);
+
+    pub fun array_clear(self): unit {
+        self.get_array().clear();
+    }
+
+    pub fun array_contains(self, value: JsonValue): bool = self.array_index_of(value) != -1;
+
+    // Index of the first equal value, or -1
+    pub fun array_index_of(self, value: JsonValue): i64 {
+        let values = self.get_array();
+
+        for (var i = 0; i < values.len(); i = i + 1) {
+            if (values[i].equals(value)) {
+                return i;
+            }
+        }
+
+        -1
+    }
+
+    // The number of pairs, counting repeated keys
+    pub fun object_len(self): i64 = self.get_object().len();
+
+    pub fun object_is_empty(self): bool = self.get_object().is_empty();
+
+    pub fun object_has(self, key: string): bool =
+        Self.first_key_index(self.get_object(), key) != -1;
+
+    // The value of `key`. A repeated key gives its last value
+    pub fun object_get(self, key: string): JsonValue {
+        let pairs = self.get_object();
+
+        for (var i = pairs.len() - 1; i >= 0; i = i - 1) {
+            if (pairs[i].0 == key) {
+                return pairs[i].1;
+            }
+        }
+
+        @panic($"JSON object has no key \"{key}\"")
+    }
+
+    // Replaces the value of `key` where it is, or adds the pair at the end.
+    // Repeats of the key are removed
+    pub fun object_set(self, key: string, value: JsonValue): unit {
+        let pairs = self.get_object();
+        let index = Self.first_key_index(pairs, key);
+
+        if (index == -1) {
+            pairs.push((key, value));
+        } else {
+            Self.remove_key_from(pairs, key, index + 1);
+            pairs[index] = (key, value);
+        }
+    }
+
+    // Removes `key` and returns its value
+    pub fun object_remove(self, key: string): JsonValue {
+        let value = self.object_get(key);
+
+        Self.remove_key_from(self.get_object(), key, 0);
+
+        value
+    }
+
+    pub fun object_keys(self): [string] = self.get_object().map(fun (pair) { pair.0 });
+
+    pub fun object_values(self): [JsonValue] = self.get_object().map(fun (pair) { pair.1 });
+
+    pub fun object_clear(self): unit {
+        self.get_object().clear();
+    }
+
+    fun first_key_index(pairs: [(string, JsonValue)], key: string): i64 {
+        for (var i = 0; i < pairs.len(); i = i + 1) {
+            if (pairs[i].0 == key) {
+                return i;
+            }
+        }
+
+        -1
+    }
+
+    // Removes every pair with `key` at index `start` or later
+    fun remove_key_from(pairs: [(string, JsonValue)], key: string, start: i64): unit {
+        for (var i = pairs.len() - 1; i >= start; i = i - 1) {
+            if (pairs[i].0 == key) {
+                pairs.remove(i);
+            }
+        }
+    }
+
     // `==` on lists compares identity, so lists are compared item by item.
     fun arrays_equal(left: [JsonValue], right: [JsonValue]): bool {
         if (left.len() != right.len()) {

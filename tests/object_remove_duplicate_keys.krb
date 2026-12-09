@@ -1,0 +1,7 @@
+// Removing a repeated key removes every copy and returns the last value
+fun main(): unit {
+    let config = load_json_from_string("{\"port\": 80, \"host\": \"a\", \"port\": 8080}");
+
+    @println(config.object_remove("port"));
+    @println(config);
+}

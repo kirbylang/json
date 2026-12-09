@@ -1,0 +1,10 @@
+// Inserting and removing in the middle of an array moves the later items
+fun main(): unit {
+    let steps = load_json_from_string("[\"wake\", \"leave\"]");
+
+    steps.array_insert(1, JsonValue::String("eat"));
+    @println(steps);
+
+    @println(steps.array_remove(0));
+    @println(steps);
+}
