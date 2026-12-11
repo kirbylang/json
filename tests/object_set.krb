@@ -2,7 +2,7 @@
 fun main(): unit {
     let user = load_json_from_string("{\"name\": \"Ana\", \"age\": 31}");
 
-    user.object_set("name", JsonValue::String("Anna"));
-    user.object_set("admin", JsonValue::Bool(true));
+    user.object_set("name", json::JsonValue::String("Anna"));
+    user.object_set("admin", json::JsonValue::Bool(true));
     @println(user);
 }

@@ -4,6 +4,6 @@ fun main(): unit {
 
     @println(config.object_get("port"));
 
-    config.object_set("port", JsonValue::Number(443));
+    config.object_set("port", json::JsonValue::Number(443));
     @println(config);
 }

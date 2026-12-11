@@ -1,20 +1,20 @@
 // If a file path was passed, load that json file
 // If not, read the json from stdin
-fun load_json(): JsonValue =
+fun load_json(): json::JsonValue =
     if (@argc() == 2) load_json_from_file(@argv(1))
     else load_json_from_string(@stdin());
 
 // Load JSON from a file by path
-fun load_json_from_file(path: string): JsonValue {
+fun load_json_from_file(path: string): json::JsonValue {
     let input = @read_file_to_string(path);
     
     load_json_from_string(input)
 }
 
 // Load JSON from a string
-fun load_json_from_string(input: string): JsonValue {
-    let tokens = lex(input);
-    let json = parse(tokens); 
+fun load_json_from_string(input: string): json::JsonValue {
+    let tokens = json::lex(input);
+    let json = json::parse(tokens); 
 
     json
 }

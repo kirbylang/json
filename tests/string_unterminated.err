@@ -1,6 +1,6 @@
 panic: Unescaped control character in string at 12
 [line 132] in read_string()
-[line 54] in lex()
+[line 54] in json::lex()
 [line 16] in load_json_from_string()
 [line 5] in load_json()
 [line 2] in main()

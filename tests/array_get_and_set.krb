@@ -3,6 +3,6 @@ fun main(): unit {
     let scores = load_json_from_string("[70, 85, 90]");
 
     @println(scores.array_get(1));
-    scores.array_set(1, JsonValue::Number(88));
+    scores.array_set(1, json::JsonValue::Number(88));
     @println(scores);
 }

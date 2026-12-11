@@ -1,6 +1,6 @@
 panic: Leading zero in number at 1
 [line 179] in read_number()
-[line 57] in lex()
+[line 57] in json::lex()
 [line 16] in load_json_from_string()
 [line 5] in load_json()
 [line 2] in main()

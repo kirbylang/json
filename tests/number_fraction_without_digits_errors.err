@@ -1,7 +1,7 @@
 panic: Expected a digit in the fraction of the number at 2
 [line 222] in read_digits()
 [line 188] in read_number()
-[line 58] in lex()
+[line 58] in json::lex()
 [line 16] in load_json_from_string()
 [line 5] in load_json()
 [line 2] in main()

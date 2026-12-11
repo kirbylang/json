@@ -2,6 +2,6 @@
 fun main(): unit {
     let team = load_json_from_string("{\"members\": [\"Ana\"]}");
 
-    team.object_get("members").array_push(JsonValue::String("Ben"));
+    team.object_get("members").array_push(json::JsonValue::String("Ben"));
     @println(team);
 }

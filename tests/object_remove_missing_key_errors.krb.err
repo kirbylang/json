@@ -1,4 +1,34 @@
-panic: JSON object has no key "email"
-[line 153] in object_get()
-[line 172] in object_remove()
-[line 3] in main()
+[line 2] Error at '::': Expect ']' after list element type.
+[line 12] Error at '::': Expect ']' after list element type.
+[line 17] Error at '::': Expect ']' after list element type.
+[line 20] Error at ';': Expect 'fun' before method declaration.
+[line 22] Error at 'pub': 'pub' is only valid on struct fields and 'impl' methods.
+[line 24] Error at 'pub': 'pub' is only valid on struct fields and 'impl' methods.
+[line 30] Error at 'pub': 'pub' is only valid on struct fields and 'impl' methods.
+[line 34] Error at 'pub': 'pub' is only valid on struct fields and 'impl' methods.
+[line 43] Error at 'pub': 'pub' is only valid on struct fields and 'impl' methods.
+[line 49] Error at 'pub': 'pub' is only valid on struct fields and 'impl' methods.
+[line 53] Error at '::': Expect '=>' after match pattern.
+[line 57] Error at '::': Expect an enum name before '::'.
+[line 61] Error at '::': Expect an enum name before '::'.
+[line 65] Error at '::': Expect an enum name before '::'.
+[line 69] Error at '::': Expect an enum name before '::'.
+[line 78] Error at 'self': Only methods in an 'impl' block can declare a 'self' parameter.
+[line 81] Error at '::': Expect ')' after tuple type.
+[line 84] Error at '::': Expect '=>' after match pattern.
+[line 86] Error at '::': Expect an enum name before '::'.
+[line 93] Error at '::': Expect '=>' after match pattern.
+[line 98] Error at '::': Expect '=>' after match pattern.
+[line 107] Error at '::': Expect '=>' after match pattern.
+[line 110] Error at '::': Expect '=>' after match pattern.
+[line 118] Error at '::': Expect an enum name before '::'.
+[line 121] Error at 'self': Only methods in an 'impl' block can declare a 'self' parameter.
+[line 124] Error at '::': Expect ']' after list element type.
+[line 127] Error at '::': Expect '=>' after match pattern.
+[line 129] Error at '::': Expect an enum name before '::'.
+[line 139] Error at '::': Expect '=>' after match pattern.
+[line 142] Error at '::': Expect '=>' after match pattern.
+[line 150] Error at '::': Expect an enum name before '::'.
+[line 153] Error at end: Expect '}' after block.
+[line 153] Error at end: Expect '}' after impl body.
+Could not load "../src/parser.krb".

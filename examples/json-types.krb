@@ -1,11 +1,11 @@
 fun main(): unit {
-    let json = JsonValue::Object([
-        ("null", JsonValue::Null),
-        ("string", JsonValue::String("Hello World")),
-        ("number", JsonValue::Number(123)),
-        ("array", JsonValue::Array([])),
-        ("bool_true", JsonValue::Bool(true)),
-        ("bool_false", JsonValue::Bool(false)),
+    let json = json::JsonValue::Object([
+        ("null", json::JsonValue::Null),
+        ("string", json::JsonValue::String("Hello World")),
+        ("number", json::JsonValue::Number(123)),
+        ("array", json::JsonValue::Array([])),
+        ("bool_true", json::JsonValue::Bool(true)),
+        ("bool_false", json::JsonValue::Bool(false)),
     ]);
 
     @println(json);

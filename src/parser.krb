@@ -1,5 +1,5 @@
 
-fun parse(tokens: [Token]): JsonValue {
+fun parse(tokens: [json::Token]): json::JsonValue {
     let parser = Parser.new(tokens);
     let value = parser.parse_value();
 
@@ -9,19 +9,19 @@ fun parse(tokens: [Token]): JsonValue {
 }
 
 struct Parser {
-    let tokens: [Token];
+    let tokens: [json::Token];
     var index: i64;
 }
 
 impl Parser {
-    pub fun new(tokens: [Token]): Self = Self {
+    pub fun new(tokens: [json::Token]): Self = Self {
         tokens,
         index: 0
     };
 
     pub fun current_index(self): i64 = self.index;
 
-    pub fun current(self): Token =
+    pub fun current(self): json::Token =
         if (self.index < self.tokens.len())
             self.tokens[self.index]
         else
@@ -31,7 +31,7 @@ impl Parser {
         self.index = self.index + 1;
     }
 
-    pub fun expect(self, description: string): Token {
+    pub fun expect(self, description: string): json::Token {
         if (self.index < self.tokens.len()) {
             let token = self.tokens[self.index];
             self.advance();
@@ -46,56 +46,56 @@ impl Parser {
         }
     }
 
-    pub fun parse_value(self): JsonValue {
+    pub fun parse_value(self): json::JsonValue {
         let token = self.current();
 
         match (token) {
-            Token::LeftBrace => self.parse_object(),
-            Token::LeftBracket => self.parse_array(),
-            Token::Bool(value) => {
+            json::Token::LeftBrace => self.parse_object(),
+            json::Token::LeftBracket => self.parse_array(),
+            json::Token::Bool(value) => {
                 self.advance();
-                JsonValue::Bool(value)
+                json::JsonValue::Bool(value)
             },
-            Token::Null => {
+            json::Token::Null => {
                 self.advance();
-                JsonValue::Null
+                json::JsonValue::Null
             }
-            Token::Number(n) => {
+            json::Token::Number(n) => {
                 self.advance();
-                JsonValue::Number(n)
+                json::JsonValue::Number(n)
             }
-            Token::String(s) => {
+            json::Token::String(s) => {
                 self.advance();
-                JsonValue::String(s)
+                json::JsonValue::String(s)
             }
-            Token::RightBrace => @panic("Unexpected '}'"),
-            Token::RightBracket => @panic("Unexpected ']'"),
-            Token::Colon => @panic("Unexpected ':'"),
-            Token::Comma => @panic("Unexpected ','"),
+            json::Token::RightBrace => @panic("Unexpected '}'"),
+            json::Token::RightBracket => @panic("Unexpected ']'"),
+            json::Token::Colon => @panic("Unexpected ':'"),
+            json::Token::Comma => @panic("Unexpected ','"),
         }
     }
 
-    fun parse_object(self): JsonValue {
+    fun parse_object(self): json::JsonValue {
         self.advance(); // Consume '{'
 
-        let pairs: [(string, JsonValue)] = [];
+        let pairs: [(string, json::JsonValue)] = [];
 
         match (self.current()) {
-            Token::RightBrace => {
+            json::Token::RightBrace => {
                 self.advance();
-                return JsonValue::Object(pairs);
+                return json::JsonValue::Object(pairs);
             },
             _ => {},
         }
 
         for (;;) {
             let key = match (self.expect("object key")) {
-                Token::String(value) => value,
+                json::Token::String(value) => value,
                 token => @panic($"Expected string key but got '{token}'"),
             };
 
             match (self.expect("colon")) {
-                Token::Colon => {},
+                json::Token::Colon => {},
                 _ => @panic("Expected ':' after object key"),
             };
 
@@ -104,10 +104,10 @@ impl Parser {
             pairs.push((key, value));
 
             match (self.current()) {
-                Token::Comma => {
+                json::Token::Comma => {
                     self.advance();
                 },
-                Token::RightBrace => {
+                json::Token::RightBrace => {
                     self.advance();
                     break;
                 },
@@ -115,18 +115,18 @@ impl Parser {
             }
         }
 
-        JsonValue::Object(pairs)
+        json::JsonValue::Object(pairs)
     }
 
-    fun parse_array(self): JsonValue = {
+    fun parse_array(self): json::JsonValue = {
         self.advance(); // Consume '['
 
-        let elements: [JsonValue] = [];
+        let elements: [json::JsonValue] = [];
 
         match (self.current()) {
-            Token::RightBracket => {
+            json::Token::RightBracket => {
                 self.advance();
-                return JsonValue::Array(elements);
+                return json::JsonValue::Array(elements);
             },
             _ => {},
         }
@@ -136,10 +136,10 @@ impl Parser {
             elements.push(element);
 
             match (self.current()) {
-                Token::Comma => {
+                json::Token::Comma => {
                     self.advance();
                 },
-                Token::RightBracket => {
+                json::Token::RightBracket => {
                     self.advance();
                     break;
                 },
@@ -147,6 +147,6 @@ impl Parser {
             }
         }
 
-        JsonValue::Array(elements)
+        json::JsonValue::Array(elements)
     };
 }
