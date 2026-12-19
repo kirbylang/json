@@ -103,7 +103,7 @@ impl JsonValue {
     }
 
     // Removes and returns the last value
-    pub fun array_pop(self): JsonValue = self.get_array().pop();
+    pub fun array_pop(self): JsonValue =self.get_array().pop().expect("should have a value to pop");
 
     // Puts a value at `index`, moving the values after it up
     pub fun array_insert(self, index: i64, value: JsonValue): unit {

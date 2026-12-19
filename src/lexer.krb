@@ -200,7 +200,9 @@ impl Lexer {
             self.read_digits(result, "exponent");
         }
 
-        @parse_float(@list_join(result, ""))
+        let text = @list_join(result, "");
+
+        @parse_float(text).expect($"should be a valid number: '{text}'")
     }
 
     // Reads one or more digits into `result`.

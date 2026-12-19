@@ -1,0 +1,4 @@
+// Taking the last value of an empty array stops the program
+fun main(): unit {
+    load_json_from_string("[]").array_pop();
+}

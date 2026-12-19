@@ -1,2 +1,7 @@
 examples = "."
-libs = ["../src/value.krb", "../src/lexer.krb", "../src/parser.krb", "../src/lib.krb"]
+libs = [
+    ["json", "../src/value.krb"],
+    ["json", "../src/lexer.krb"],
+    ["json", "../src/parser.krb"],
+    "../src/lib.krb",
+]

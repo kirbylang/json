@@ -1,0 +1,4 @@
+panic: should have a value to pop
+[stdlib/stdlib.krb:1485:29] in expect()
+[../src/value.krb:106:64] in array_pop()
+[array_pop_on_empty_errors.krb:3:33] in main()

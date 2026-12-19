@@ -28,8 +28,8 @@ krb example krb-project-config
 ```kirby
 let user = load_json_from_string("{\"name\": \"Ana\", \"tags\": []}");
 
-user.object_set("age", JsonValue::Number(31));
-user.object_get("tags").array_push(JsonValue::String("admin"));
+user.object_set("age", json::JsonValue::Number(31));
+user.object_get("tags").array_push(json::JsonValue::String("admin"));
 
 @println(user); // {"name": "Ana", "tags": ["admin"], "age": 31}
 ```
@@ -40,8 +40,9 @@ user.object_get("tags").array_push(JsonValue::String("admin"));
 | Object | `object_len`, `object_is_empty`, `object_has`, `object_get`, `object_set`, `object_remove`, `object_keys`, `object_values`, `object_clear`                                            |
 | Any    | `copy`, and `is_*` / `get_*` for each kind                                                                                                                                            |
 
-A method used on the wrong kind of value, a missing key and an index out of
-range all stop the program. Use `object_has` to check for a key first.
+A method used on the wrong kind of value, a missing key, an index out of
+range and `array_pop` on an empty array all stop the program. Use
+`object_has` to check for a key first.
 
 ## example.json
 
