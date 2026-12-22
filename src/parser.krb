@@ -16,9 +16,9 @@ impl Display for ParseError {
     };
 }
 
-fun parse(tokens: [json::Token]): json::JsonValue {
+fun parse(tokens: [json::Token]): Result[json::JsonValue, ParseError] {
     let parser = Parser.new(tokens);
-    let value = parser.parse_value().expect("should parse value");
+    let value = parser.parse_value();
 
     parser.expect_end();
 

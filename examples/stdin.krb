@@ -2,7 +2,7 @@ fun main(): unit {
     let input = @stdin();
 
     let tokens = json::lex(input).expect("should lex input");
-    let obj = json::parse(tokens);
+    let obj = json::parse(tokens).expect("should parse input");
 
     @println(obj);
 }

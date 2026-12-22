@@ -14,7 +14,7 @@ fun load_json_from_file(path: string): json::JsonValue {
 // Load JSON from a string
 fun load_json_from_string(input: string): json::JsonValue {
     let tokens = json::lex(input).expect("should lex input");
-    let json = json::parse(tokens); 
+    let json = json::parse(tokens).expect("should parse input"); 
 
     json
 }
