@@ -18,11 +18,15 @@ impl Display for ParseError {
 
 fun parse(tokens: [json::Token]): Result[json::JsonValue, ParseError] {
     let parser = Parser.new(tokens);
-    let value = parser.parse_value();
+    
+    match (parser.parse_value()) {
+        Result::Ok(value) => {
+            parser.expect_end();
 
-    parser.expect_end();
-
-    value
+            Result::Ok(value)
+        },
+        Result::Err(error) => Result::Err(error),
+    }
 }
 
 struct Parser {
@@ -48,14 +52,36 @@ impl Parser {
         self.index = self.index + 1;
     }
 
-    pub fun expect(self, description: string): json::Token {
-        if (self.index < self.tokens.len()) {
-            let token = self.tokens[self.index];
+    pub fun consume(self, expected: json::Token): bool =
+        if (self.current() == expected) {
             self.advance();
-            token
+
+            true
         } else
-           @panic($"Expected {description} but reached end of input")
+            false;
+
+    pub fun expect(self, expected: json::Token): Result[json::Token, ParseError] {
+        let current = self.current();
+
+        if (self.consume(expected)) {
+            Result::Ok(current)
+        } else {
+            Result::Err(ParseError::UnexpectedToken {
+                actual: current,
+                expected: Option::Some(expected)
+            })
+        }
     }
+
+    pub fun expect_string(self): Result[string, ParseError] =
+        match (self.current()) {
+            json::Token::String(value) => {
+                self.advance();
+
+                Result::Ok(value)
+            },
+            token => Result::Err(ParseError::ObjectExpectedStringKeyButGot(token)),
+        };
 
     pub fun expect_end(self): unit {
         if (self.index < self.tokens.len()) {
@@ -119,22 +145,24 @@ impl Parser {
         }
 
         for (;;) {
-            let key: Result[string, ParseError] =
-                match (self.expect("object key")) {
-                    json::Token::String(value) => Result::Ok(value),
-                    token => Result::Err(ParseError::ObjectExpectedStringKeyButGot(token)),
-                };
-
-            match (self.expect("colon")) {
-                json::Token::Colon => {},
-                _ => @panic("Expected ':' after object key"),
+            let key = match (self.expect_string()) {
+                Result::Ok(text) => text,
+                Result::Err(error) => { return Result::Err(error); },
             };
 
-            let value = self.parse_value();
+            match (self.expect(json::Token::Colon)) {
+                Result::Ok(_) => {},
+                Result::Err(error) => { return Result::Err(error); },
+            }
+
+            let value = match (self.parse_value()) {
+                Result::Ok(parsed) => parsed,
+                Result::Err(error) => { return Result::Err(error); },
+            };
 
             pairs.push((
-                key.expect("should have valid object key"),
-                value.expect("should have valid object value"),
+                key,
+                value,
             ));
 
             match (self.current()) {
@@ -145,14 +173,19 @@ impl Parser {
                     self.advance();
                     break;
                 },
-                _ => @panic("Expected ',' or '}' in object"),
+                unexpected_token => {
+                    return Result::Err(ParseError::UnexpectedToken {
+                        actual: unexpected_token,
+                        expected: Option::None
+                    });
+                },
             }
         }
 
         Result::Ok(json::JsonValue::Object(pairs))
     }
 
-    fun parse_array(self): Result[json::JsonValue, ParseError] = {
+    fun parse_array(self): Result[json::JsonValue, ParseError] {
         self.advance(); // Consume '['
 
         let elements: [json::JsonValue] = [];
@@ -163,7 +196,11 @@ impl Parser {
         }
 
         for (;;) {
-            let element = self.parse_value().expect("should parse array element");
+            let element = match (self.parse_value()) {
+                Result::Ok(parsed) => parsed,
+                Result::Err(error) => { return Result::Err(error); },
+            };
+
             elements.push(element);
 
             match (self.current()) {
@@ -174,10 +211,15 @@ impl Parser {
                     self.advance();
                     break;
                 },
-                _ => @panic("Expected ',' or ']' in array"),
+                unexpected_token => {
+                    return Result::Err(ParseError::UnexpectedToken {
+                        actual: unexpected_token,
+                        expected: Option::None
+                    });
+                },
             }
         }
 
         Result::Ok(json::JsonValue::Array(elements))
-    };
+    }
 }
