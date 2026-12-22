@@ -4,6 +4,7 @@ enum JsonValueError {
         actual: string,
     },
     UndefinedObjectKey(string),
+    OutOfBounds(i64),
 }
 
 impl Display for JsonValueError {
@@ -12,15 +13,74 @@ impl Display for JsonValueError {
             $"JSON value expected to be type '{expected}' but got '{actual}'",
         JsonValueError::UndefinedObjectKey(undefined_key) =>
             $"Undefined key '{undefined_key}' in JSON object",
+        JsonValueError::OutOfBounds(index) =>
+            $"Out of bounds index '{index}' in JSON array",
     };
 }
 
+struct JsonArray {
+    values: [JsonValue];
+}
+
+impl Display for JsonArray {
+    fun to_string(self): string {
+        let x = self
+            .values
+            .map(fun (value) { value.to_string() });
+
+         $"[{@list_join(x, ", ")}]"
+    }
+}
+
+impl JsonArray {
+    pub fun new(values: [JsonValue]): Self = Self { values };
+
+    pub fun len(self): i64 = self.values.len();
+    pub fun push(self, value: JsonValue): unit = self.values.push(value);
+    pub fun insert(self, index: i64, value: JsonValue): unit = self.values.insert(index, value);
+    pub fun pop(self): Option[JsonValue] = self.values.pop();
+    pub fun clear(self): unit = self.values.clear();
+    pub fun remove(self, index: i64): JsonValue = self.values.remove(index);
+    pub fun map(self, map: fun (JsonValue) => JsonValue): JsonArray =
+        JsonArray.new(self.values.map(map));
+
+    pub fun try_get(self, index: i64): Result[JsonValue, JsonValueError] =
+        if (index > self.len())
+            Result::Err(JsonValueError::OutOfBounds(index))
+        else
+            Result::Ok(self.values[index]);
+    
+    pub fun get(self, index: i64): JsonValue =
+        self
+            .try_get(index)
+            .expect($"should have value at index {index}");
+
+    pub fun try_set(self, index: i64, value: JsonValue): Result[unit, JsonValueError] =
+        if (index > self.len())
+            Result::Err(JsonValueError::OutOfBounds(index))
+        else {
+            self.values[index] = value;
+
+            Result::Ok(())
+        };
+
+    pub fun set(self, index: i64, value: JsonValue): unit =
+        self
+            .try_set(index, value)
+            .expect($"should set value at index {index}");
+}
+
+impl Default for JsonArray {
+    fun default(): Self = Self {
+        values: []
+    };
+}
 
 enum JsonValue {
     String(string),
     Number(f64),
     Bool(bool),
-    Array([JsonValue]),
+    Array(JsonArray),
     Object([(string, JsonValue)]),
     Null
 }
@@ -94,7 +154,7 @@ impl JsonValue {
         _ => false,
     };
 
-    pub fun try_get_array(self): Result[[JsonValue], JsonValueError] =
+    pub fun try_get_array(self): Result[JsonArray, JsonValueError] =
         match (self) {
             JsonValue::Array(values) => Result::Ok(values),
             _ => Result::Err(JsonValueError::ExpectedType {
@@ -103,7 +163,7 @@ impl JsonValue {
             }),
         };
 
-    pub fun get_array(self): [JsonValue] = self
+    pub fun get_array(self): JsonArray = self
         .try_get_array()
         .expect("should be an array");
 
@@ -155,7 +215,7 @@ impl JsonValue {
     pub fun try_array_is_empty(self): Result[bool, JsonValueError] =
         self
             .try_get_array()
-            .map(fun (values) { values.is_empty() });
+            .map(fun (values) { values.len() == 0 });
     
     pub fun array_is_empty(self): bool =
         self
@@ -165,7 +225,7 @@ impl JsonValue {
     pub fun try_array_get(self, index: i64): Result[JsonValue, JsonValueError] =
          self
             .try_get_array()
-            .map(fun (values) { values[index] });
+            .map(fun (values) { values.get(index) });
 
     pub fun array_get(self, index: i64): JsonValue =
         self
@@ -175,7 +235,7 @@ impl JsonValue {
     pub fun try_array_set(self, index: i64, value: JsonValue): Result[unit, JsonValueError] =
         self
             .try_get_array()
-            .map(fun (values) { values[index] = value; });
+            .map(fun (values) { values.set(index, value); });
 
     pub fun array_set(self, index: i64, value: JsonValue): unit =
         self
@@ -236,7 +296,7 @@ impl JsonValue {
         let values = self.get_array();
 
         for (var i = 0; i < values.len(); i = i + 1) {
-            if (values[i].equals(value)) {
+            if (values.get(i).equals(value)) {
                 return i;
             }
         }
@@ -316,13 +376,13 @@ impl JsonValue {
     }
 
     // `==` on lists compares identity, so lists are compared item by item.
-    fun arrays_equal(left: [JsonValue], right: [JsonValue]): bool {
+    fun arrays_equal(left: JsonArray, right: JsonArray): bool {
         if (left.len() != right.len()) {
             return false;
         }
 
         for (var i = 0; i < left.len(); i = i + 1) {
-            if (!left[i].equals(right[i])) {
+            if (!left.get(i).equals(right.get(i))) {
                 return false;
             }
         }
@@ -351,8 +411,7 @@ impl Display for JsonValue {
         Self::String(value) => $"\"{escape_string(value)}\"",
         Self::Number(value) => value.to_string(),
         Self::Bool(value) => value.to_string(),
-        Self::Array(values) =>
-            $"[{@list_join(values.map(fun (value) { value.to_string() }), ", ")}]",
+        Self::Array(values) => values.to_string(),
         Self::Object(pairs) => {
             let string_pairs = @list_join(
                 pairs.map(fun (pair) {

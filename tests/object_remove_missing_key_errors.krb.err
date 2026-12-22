@@ -1,4 +1,4 @@
 panic: JSON object has no key "email"
-[../src/value.krb:265:9] in object_get()
-[../src/value.krb:284:26] in object_remove()
+[../src/value.krb:325:9] in object_get()
+[../src/value.krb:344:26] in object_remove()
 [object_remove_missing_key_errors.krb:3:33] in main()

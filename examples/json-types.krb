@@ -3,7 +3,7 @@ fun main(): unit {
         ("null", json::JsonValue::Null),
         ("string", json::JsonValue::String("Hello World")),
         ("number", json::JsonValue::Number(123)),
-        ("array", json::JsonValue::Array([])),
+        ("array", json::JsonValue::Array(json::JsonArray.default())),
         ("bool_true", json::JsonValue::Bool(true)),
         ("bool_false", json::JsonValue::Bool(false)),
     ]);

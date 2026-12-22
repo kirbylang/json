@@ -192,7 +192,7 @@ impl Parser {
 
         if (self.current() == json::Token::RightBracket) {
             self.advance();
-            return Result::Ok(json::JsonValue::Array(elements));
+            return Result::Ok(json::JsonValue::Array(JsonArray.new(elements)));
         }
 
         for (;;) {
@@ -220,6 +220,6 @@ impl Parser {
             }
         }
 
-        Result::Ok(json::JsonValue::Array(elements))
+        Result::Ok(json::JsonValue::Array(JsonArray.new(elements)))
     }
 }
