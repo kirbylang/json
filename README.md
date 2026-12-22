@@ -19,6 +19,7 @@ cat example.json | krb run
 ```shell
 krb example json-types
 krb example krb-project-config
+cat example.json | krb example stdin
 ```
 
 ## Working with values

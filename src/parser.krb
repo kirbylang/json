@@ -1,7 +1,24 @@
+enum ParseError {
+    UnexpectedToken {
+        actual: Token,
+        expected: Option[Token],
+    },
+    ObjectExpectedStringKeyButGot(Token),
+}
+
+impl Display for ParseError {
+    fun to_string(self): string = match (self) {
+        ParseError::UnexpectedToken { actual, expected: maybe_expected } => match (maybe_expected) {
+            Option::Some(expected) => $"Expected '{expected}' but got '{actual}'",
+            Option::None => $"Unexpected '{actual}'"
+        },
+        ParseError::ObjectExpectedStringKeyButGot(token) => $"Expected string key but got '{token}'",
+    };
+}
 
 fun parse(tokens: [json::Token]): json::JsonValue {
     let parser = Parser.new(tokens);
-    let value = parser.parse_value();
+    let value = parser.parse_value().expect("should parse value");
 
     parser.expect_end();
 
@@ -46,7 +63,7 @@ impl Parser {
         }
     }
 
-    pub fun parse_value(self): json::JsonValue {
+    pub fun parse_value(self): Result[json::JsonValue, ParseError] {
         let token = self.current();
 
         match (token) {
@@ -54,45 +71,59 @@ impl Parser {
             json::Token::LeftBracket => self.parse_array(),
             json::Token::Bool(value) => {
                 self.advance();
-                json::JsonValue::Bool(value)
+                
+                Result::Ok(json::JsonValue::Bool(value))
             },
             json::Token::Null => {
                 self.advance();
-                json::JsonValue::Null
+                
+                Result::Ok(json::JsonValue::Null)
             }
             json::Token::Number(n) => {
                 self.advance();
-                json::JsonValue::Number(n)
+                
+                Result::Ok(json::JsonValue::Number(n))
             }
             json::Token::String(s) => {
                 self.advance();
-                json::JsonValue::String(s)
+                
+                Result::Ok(json::JsonValue::String(s))
             }
-            json::Token::RightBrace => @panic("Unexpected '}'"),
-            json::Token::RightBracket => @panic("Unexpected ']'"),
-            json::Token::Colon => @panic("Unexpected ':'"),
-            json::Token::Comma => @panic("Unexpected ','"),
+            json::Token::RightBrace => Result::Err(ParseError::UnexpectedToken {
+                actual: json::Token::RightBrace,
+                expected: Option::None
+            }),
+            json::Token::RightBracket => Result::Err(ParseError::UnexpectedToken {
+                actual: json::Token::RightBracket,
+                expected: Option::None
+            }),
+            json::Token::Colon => Result::Err(ParseError::UnexpectedToken {
+                actual: json::Token::Colon,
+                expected: Option::None
+            }),
+            json::Token::Comma => Result::Err(ParseError::UnexpectedToken {
+                actual: json::Token::Comma,
+                expected: Option::None
+            }),
         }
     }
 
-    fun parse_object(self): json::JsonValue {
+    fun parse_object(self): Result[json::JsonValue, ParseError] {
         self.advance(); // Consume '{'
 
         let pairs: [(string, json::JsonValue)] = [];
 
-        match (self.current()) {
-            json::Token::RightBrace => {
-                self.advance();
-                return json::JsonValue::Object(pairs);
-            },
-            _ => {},
+        if (self.current() == json::Token::RightBrace) {
+            self.advance();
+            return Result::Ok(json::JsonValue::Object(pairs));
         }
 
         for (;;) {
-            let key = match (self.expect("object key")) {
-                json::Token::String(value) => value,
-                token => @panic($"Expected string key but got '{token}'"),
-            };
+            let key: Result[string, ParseError] =
+                match (self.expect("object key")) {
+                    json::Token::String(value) => Result::Ok(value),
+                    token => Result::Err(ParseError::ObjectExpectedStringKeyButGot(token)),
+                };
 
             match (self.expect("colon")) {
                 json::Token::Colon => {},
@@ -101,7 +132,10 @@ impl Parser {
 
             let value = self.parse_value();
 
-            pairs.push((key, value));
+            pairs.push((
+                key.expect("should have valid object key"),
+                value.expect("should have valid object value"),
+            ));
 
             match (self.current()) {
                 json::Token::Comma => {
@@ -115,24 +149,21 @@ impl Parser {
             }
         }
 
-        json::JsonValue::Object(pairs)
+        Result::Ok(json::JsonValue::Object(pairs))
     }
 
-    fun parse_array(self): json::JsonValue = {
+    fun parse_array(self): Result[json::JsonValue, ParseError] = {
         self.advance(); // Consume '['
 
         let elements: [json::JsonValue] = [];
 
-        match (self.current()) {
-            json::Token::RightBracket => {
-                self.advance();
-                return json::JsonValue::Array(elements);
-            },
-            _ => {},
+        if (self.current() == json::Token::RightBracket) {
+            self.advance();
+            return Result::Ok(json::JsonValue::Array(elements));
         }
 
         for (;;) {
-            let element = self.parse_value();
+            let element = self.parse_value().expect("should parse array element");
             elements.push(element);
 
             match (self.current()) {
@@ -147,6 +178,6 @@ impl Parser {
             }
         }
 
-        json::JsonValue::Array(elements)
+        Result::Ok(json::JsonValue::Array(elements))
     };
 }
