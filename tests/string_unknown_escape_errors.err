@@ -1,7 +1,7 @@
-panic: Invalid escape '\U' at 3
-[src/lexer.krb:162:18] in read_escape()
-[src/lexer.krb:130:34] in read_string()
-[src/lexer.krb:54:55] in json::lex()
+panic: should read escape character: Invalid escape '\U' at 3
+[stdlib/stdlib.krb:1554:35] in expect()
+[src/lexer.krb:211:22] in read_string()
+[src/lexer.krb:112:55] in json::lex()
 [src/lib.krb:16:18] in load_json_from_string()
 [src/lib.krb:5:10] in load_json()
 [bin/main.krb:2:16] in main()

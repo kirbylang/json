@@ -1,3 +1,54 @@
+
+enum LexError {
+    InvalidCharacter {
+        char: string,
+        index: i64,
+    },
+    UnexpectedEndOfInputReadingKeyword(string),
+    UnexpectedCharacterReadingKeyword {
+        char: string,
+        keyword: string,
+    },
+    UnterminatedString,
+    UnescapedControlCharacter {
+        index: i64
+    },
+    UnsupportedEscapeCharacter {
+        char: string,
+        index: i64
+    },
+    InvalidEscapeCharacter {
+        char: string,
+        index: i64
+    },
+    InvalidNumber {
+        reason: string
+    }
+}
+
+impl Display for LexError {
+    fun to_string(self): string = match (self) {
+        LexError::InvalidCharacter { char, index } =>
+            $"Invalid character: '{char}' at {index}",
+        LexError::UnexpectedEndOfInputReadingKeyword(keyword) =>
+            $"Unexpected end of input while reading keyword '{keyword}'",
+        LexError::UnexpectedCharacterReadingKeyword { char, keyword } =>
+            $"Unexpected character '{char}' while reading keyword '{keyword}'",
+        LexError::UnterminatedString => "Unterminated string",
+        LexError::UnescapedControlCharacter { index } =>
+            $"Unescaped control character in string at {index}",
+        LexError::UnsupportedEscapeCharacter {
+            char,
+            index
+        } => $"Escape '\\{char}' is not supported at {index}",
+        LexError::InvalidEscapeCharacter {
+            char,
+            index
+        } => $"Invalid escape '\\{char}' at {index}",
+        LexError::InvalidNumber { reason } => $"Invalid number: {reason}"
+    };
+}
+
 enum Token {
     LeftBrace,
     RightBrace,
@@ -26,14 +77,12 @@ impl Display for Token {
     };
 }
 
-fun lex(input: string): [Token] {
+fun lex(input: string): Result[[Token], LexError] {
     let lexer = Lexer.new(input);
     let tokens: [Token] = [];
 
     for (;;) {
-        let char = lexer.current();
-
-        match (char) {
+        match (lexer.current()) {
             // Whitespace
             " " => { lexer.advance(); },
             "\t" => { lexer.advance(); },
@@ -47,30 +96,46 @@ fun lex(input: string): [Token] {
             ":" => { tokens.push(Token::Colon); lexer.advance(); },
             "," => { tokens.push(Token::Comma); lexer.advance(); },
 
-            "t" => { lexer.read_keyword("true"); tokens.push(Token::Bool(true)); },
-            "f" => { lexer.read_keyword("false"); tokens.push(Token::Bool(false)); },
-            "n" => { lexer.read_keyword("null"); tokens.push(Token::Null); },
+            "t" => {
+                lexer.read_keyword("true").unwrap();
+                tokens.push(Token::Bool(true));
+            },
+            "f" => {
+                lexer.read_keyword("false").unwrap();
+                tokens.push(Token::Bool(false));
+            },
+            "n" => {
+                lexer.read_keyword("null").unwrap();
+                tokens.push(Token::Null);
+            },
 
-            "\"" => { tokens.push(Token::String(lexer.read_string())); },
+            "\"" => { tokens.push(Token::String(lexer.read_string().expect("should read string"))); },
 
-            "-" => { tokens.push(Token::Number(lexer.read_number())) },
-            "0" => { tokens.push(Token::Number(lexer.read_number())) },
-            "1" => { tokens.push(Token::Number(lexer.read_number())) },
-            "2" => { tokens.push(Token::Number(lexer.read_number())) },
-            "3" => { tokens.push(Token::Number(lexer.read_number())) },
-            "4" => { tokens.push(Token::Number(lexer.read_number())) },
-            "5" => { tokens.push(Token::Number(lexer.read_number())) },
-            "6" => { tokens.push(Token::Number(lexer.read_number())) },
-            "7" => { tokens.push(Token::Number(lexer.read_number())) },
-            "8" => { tokens.push(Token::Number(lexer.read_number())) },
-            "9" => { tokens.push(Token::Number(lexer.read_number())) },
+            "-" => { tokens.push(Token::Number(lexer.read_number().expect("should read number"))) },
+            "0" => { tokens.push(Token::Number(lexer.read_number().expect("should read number"))) },
+            "1" => { tokens.push(Token::Number(lexer.read_number().expect("should read number"))) },
+            "2" => { tokens.push(Token::Number(lexer.read_number().expect("should read number"))) },
+            "3" => { tokens.push(Token::Number(lexer.read_number().expect("should read number"))) },
+            "4" => { tokens.push(Token::Number(lexer.read_number().expect("should read number"))) },
+            "5" => { tokens.push(Token::Number(lexer.read_number().expect("should read number"))) },
+            "6" => { tokens.push(Token::Number(lexer.read_number().expect("should read number"))) },
+            "7" => { tokens.push(Token::Number(lexer.read_number().expect("should read number"))) },
+            "8" => { tokens.push(Token::Number(lexer.read_number().expect("should read number"))) },
+            "9" => { tokens.push(Token::Number(lexer.read_number().expect("should read number"))) },
 
             "" => {  break; },
-            c => @panic($"Invalid character: '{c}' at {lexer.current_index()}"),
+            char => {
+                let result: Result[[Token], LexError] = Result::Err(LexError::InvalidCharacter {
+                    char,
+                    index: lexer.current_index()
+                });
+
+                return result;
+            },
         }
     }
 
-    tokens
+    Result::Ok(tokens)
 }
 
 struct Lexer {
@@ -96,7 +161,7 @@ impl Lexer {
         self.index = self.index + 1;
     }
 
-    pub fun read_keyword(self, keyword: string): unit {
+    pub fun read_keyword(self, keyword: string): Result[unit, LexError] {
         let chars = keyword.split("");
 
         for (var i = 0; i < chars.len(); i = i + 1) {
@@ -104,105 +169,136 @@ impl Lexer {
             let current = self.current();
 
             if (current == "") {
-                @panic($"Unexpected end of input while reading keyword '{keyword}'");
+                let result: Result[unit, LexError] = Result::Err(LexError::UnexpectedEndOfInputReadingKeyword(keyword));
+
+                return result;
             } else if (current == char) {
                 self.advance();
             } else {
-                @panic($"Unexpected character '{current}' while reading keyword '{keyword}'");
+                let result: Result[unit, LexError] = Result::Err(LexError::UnexpectedCharacterReadingKeyword {
+                    char: "",
+                    keyword: ""
+                });
+
+                return result;
             }
+
+            
         }
+
+        let result: Result[unit, LexError] = Result::Ok(());
+
+        result
     }
 
-    pub fun read_string(self): string {
+    pub fun read_string(self): Result[string, LexError] {
         self.advance(); // Opening '"' character
 
-        let result: [string] = [];
+        let chars: [string] = [];
+
+        var result: Result[string, LexError];
 
         for (;;) {
             let char = self.current();
 
             if (char == "") {
-                @panic("Unterminated string");
+                return Result::Err(LexError::UnterminatedString);
             } else if (char == "\"") {
                 self.advance();
-                return @list_join(result, "");
+                return Result::Ok(@list_join(chars, ""));
             } else if (char == "\\") {
-                result.push(self.read_escape());
+                let escape_char = self.read_escape()
+                    .expect("should read escape character");
+                
+                chars.push(escape_char);
             } else if (Self.is_control(char)) {
-                @panic($"Unescaped control character in string at {self.current_index()}");
+                return Result::Err(LexError::UnescapedControlCharacter {
+                    index: self.current_index()
+                });
             } else {
-                result.push(char);
+                chars.push(char);
                 self.advance();
             }
         }
 
-        @list_join(result, "")
+        result = Result::Ok(@list_join(chars, ""));
+
+        result
     }
 
     // Kirby strings can't hold \b, \f or a code point, so those escapes are rejected.
-    fun read_escape(self): string {
-        let position = self.current_index();
+    fun read_escape(self): Result[string, LexError] {
+        let index = self.current_index();
 
         self.advance(); // Backslash
 
-        let char = self.current();
+        let current_char = self.current();
         self.advance();
 
-        match (char) {
-            "\"" => "\"",
-            "\\" => "\\",
-            "/" => "/",
-            "n" => "\n",
-            "r" => "\r",
-            "t" => "\t",
-            "" => @panic("Unterminated string"),
-            "b" => @panic($"Escape '\\b' is not supported at {position}"),
-            "f" => @panic($"Escape '\\f' is not supported at {position}"),
-            "u" => @panic($"Escape '\\u' is not supported at {position}"),
-            c => @panic($"Invalid escape '\\{c}' at {position}"),
-        }
+        let result: Result[string, LexError] = match (current_char) {
+            "\"" => Result::Ok("\""),
+            "\\" => Result::Ok("\\"),
+            "/" => Result::Ok("/"),
+            "n" => Result::Ok("\n"),
+            "r" => Result::Ok("\r"),
+            "t" => Result::Ok("\t"),
+            "" => Result::Err(LexError::UnterminatedString),
+            "b" => Result::Err(LexError::UnsupportedEscapeCharacter { char: "b", index }),
+            "f" => Result::Err(LexError::UnsupportedEscapeCharacter { char: "f", index }),
+            "u" =>Result::Err(LexError::UnsupportedEscapeCharacter { char: "u", index }),
+            char => Result::Err(LexError::InvalidEscapeCharacter { char, index }),
+        };
+
+        result
     }
 
-    pub fun read_number(self): f64 {
-        let result: [string] = [];
+    pub fun read_number(self): Result[f64, LexError] {
+        let digits: [string] = [];
 
         if (self.current() == "-") {
-            result.push("-");
+            digits.push("-");
             self.advance();
         }
 
         if (self.current() == "0") {
-            result.push("0");
+            digits.push("0");
             self.advance();
 
             if (Self.is_digit(self.current())) {
-                @panic($"Leading zero in number at {self.current_index()}");
+                let result: Result[f64, LexError] = Result::Err(LexError::InvalidNumber {
+                    reason: $"Leading zero in number at {self.current_index()}"
+                });
+
+                return result;
             }
         } else {
-            self.read_digits(result, "integer part");
+            self.read_digits(digits, "integer part");
         }
 
         if (self.current() == ".") {
-            result.push(".");
+            digits.push(".");
             self.advance();
-            self.read_digits(result, "fraction");
+            self.read_digits(digits, "fraction");
         }
 
         if (self.current() == "e" or self.current() == "E") {
-            result.push("e");
+            digits.push("e");
             self.advance();
 
             if (self.current() == "+" or self.current() == "-") {
-                result.push(self.current());
+                digits.push(self.current());
                 self.advance();
             }
 
-            self.read_digits(result, "exponent");
+            self.read_digits(digits, "exponent");
         }
 
-        let text = @list_join(result, "");
+        let text = @list_join(digits, "");
 
-        @parse_float(text).expect($"should be a valid number: '{text}'")
+        let result: Result[f64, LexError] = Result::Ok(@parse_float(text)
+            .expect($"should be a valid number: '{text}'"));
+
+        result
     }
 
     // Reads one or more digits into `result`.

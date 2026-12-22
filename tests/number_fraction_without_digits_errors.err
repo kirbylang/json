@@ -1,7 +1,7 @@
 panic: Expected a digit in the fraction of the number at 2
-[src/lexer.krb:224:13] in read_digits()
-[src/lexer.krb:188:18] in read_number()
-[src/lexer.krb:58:54] in json::lex()
+[src/lexer.krb:320:13] in read_digits()
+[src/lexer.krb:281:18] in read_number()
+[src/lexer.krb:116:54] in json::lex()
 [src/lib.krb:16:18] in load_json_from_string()
 [src/lib.krb:5:10] in load_json()
 [bin/main.krb:2:16] in main()
