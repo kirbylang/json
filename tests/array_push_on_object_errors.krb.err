@@ -1,4 +1,4 @@
-panic: JSON value is not an array
-[../src/value.krb:48:14] in get_array()
-[../src/value.krb:92:14] in array_push()
+panic: should push value to array: JSON value expected to be type 'array' but got 'object'
+[stdlib/stdlib.krb:1554:35] in expect()
+[../src/value.krb:194:10] in array_push()
 [array_push_on_object_errors.krb:3:33] in main()

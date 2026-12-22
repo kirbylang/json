@@ -1,3 +1,6 @@
 Array index out of bounds.
-[../src/value.krb:82:54] in array_get()
+[../src/value.krb:168:33] in lambda0x7()
+[stdlib/stdlib.krb:1577:45] in map()
+[../src/value.krb:168:14] in try_array_get()
+[../src/value.krb:172:14] in array_get()
 [array_get_out_of_range_errors.krb:3:35] in main()

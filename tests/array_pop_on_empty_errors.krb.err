@@ -1,4 +1,7 @@
-panic: should have a value to pop
+panic: should have value to pop
 [stdlib/stdlib.krb:1485:29] in expect()
-[../src/value.krb:106:64] in array_pop()
+[../src/value.krb:211:30] in lambda0xa()
+[stdlib/stdlib.krb:1577:45] in map()
+[../src/value.krb:210:14] in try_array_pop()
+[../src/value.krb:217:14] in array_pop()
 [array_pop_on_empty_errors.krb:3:33] in main()

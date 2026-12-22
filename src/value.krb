@@ -1,3 +1,21 @@
+enum JsonValueError {
+    ExpectedType {
+        expected: string,
+        actual: string,
+    },
+    UndefinedObjectKey(string),
+}
+
+impl Display for JsonValueError {
+    fun to_string(self): string = match (self) {
+        JsonValueError::ExpectedType { expected, actual } =>
+            $"JSON value expected to be type '{expected}' but got '{actual}'",
+        JsonValueError::UndefinedObjectKey(undefined_key) =>
+            $"Undefined key '{undefined_key}' in JSON object",
+    };
+}
+
+
 enum JsonValue {
     String(string),
     Number(f64),
@@ -8,55 +26,104 @@ enum JsonValue {
 }
 
 impl JsonValue {
+    pub fun type_name(self): string = match (self) {
+        JsonValue::String(_) => "string",
+        JsonValue::Number(_) => "number",
+        JsonValue::Bool(_) => "bool",
+        JsonValue::Array(_) => "array",
+        JsonValue::Object(_) => "object",
+        JsonValue::Null => "null ",
+    };
+
     pub fun is_string(self): bool = match (self) {
         JsonValue::String(_) => true,
         _ => false,
     };
 
-    pub fun get_string(self): string = match (self) {
-        JsonValue::String(value) => value,
-        _ => @panic("JSON value is not a string"),
-    };
+    pub fun try_get_string(self): Result[string, JsonValueError] =
+        match (self) {
+            JsonValue::String(value) => Result::Ok(value),
+            _ => Result::Err(JsonValueError::ExpectedType {
+                expected: "string",
+                actual: self.type_name(),
+            }),
+        };
+
+    pub fun get_string(self): string = self
+        .try_get_string()
+        .expect("should be a string");
 
     pub fun is_number(self): bool = match (self) {
         JsonValue::Number(_) => true,
         _ => false,
     };
 
-    pub fun get_number(self): f64 = match (self) {
-        JsonValue::Number(value) => value,
-        _ => @panic("JSON value is not a number"),
-    };
+     pub fun try_get_number(self): Result[f64, JsonValueError] =
+        match (self) {
+            JsonValue::Number(value) => Result::Ok(value),
+            _ => Result::Err(JsonValueError::ExpectedType {
+                expected: "number",
+                actual: self.type_name(),
+            }),
+        };
+
+    pub fun get_number(self): f64 = self
+        .try_get_number()
+        .expect("should be a number");
 
     pub fun is_bool(self): bool = match (self) {
         JsonValue::Bool(_) => true,
         _ => false,
     };
 
-    pub fun get_bool(self): bool = match (self) {
-        JsonValue::Bool(value) => value,
-        _ => @panic("JSON value is not a bool"),
-    };
+    pub fun try_get_bool(self): Result[bool, JsonValueError] =
+        match (self) {
+            JsonValue::Bool(value) => Result::Ok(value),
+            _ => Result::Err(JsonValueError::ExpectedType {
+                expected: "bool",
+                actual: self.type_name(),
+            }),
+        };
+
+    pub fun get_bool(self): bool = self
+        .try_get_bool()
+        .expect("should be a bool");
 
     pub fun is_array(self): bool = match (self) {
         JsonValue::Array(_) => true,
         _ => false,
     };
 
-    pub fun get_array(self): [JsonValue] = match (self) {
-        JsonValue::Array(values) => values,
-        _ => @panic("JSON value is not an array"),
-    };
+    pub fun try_get_array(self): Result[[JsonValue], JsonValueError] =
+        match (self) {
+            JsonValue::Array(values) => Result::Ok(values),
+            _ => Result::Err(JsonValueError::ExpectedType {
+                expected: "array",
+                actual: self.type_name(),
+            }),
+        };
+
+    pub fun get_array(self): [JsonValue] = self
+        .try_get_array()
+        .expect("should be an array");
 
     pub fun is_object(self): bool = match (self) {
         JsonValue::Object(_) => true,
         _ => false,
     };
 
-    pub fun get_object(self): [(string, JsonValue)] = match (self) {
-        JsonValue::Object(pairs) => pairs,
-        _ => @panic("JSON value is not an object"),
-    };
+    pub fun try_get_object(self): Result[[(string, JsonValue)], JsonValueError] =
+        match (self) {
+            JsonValue::Object(pairs) => Result::Ok(pairs),
+            _ => Result::Err(JsonValueError::ExpectedType {
+                expected: "object",
+                actual: self.type_name(),
+            }),
+        };
+
+    pub fun get_object(self): [(string, JsonValue)] = self
+        .try_get_object()
+        .expect("should be an object");
 
     pub fun is_null(self): bool = match (self) {
         JsonValue::Null => true,
@@ -75,22 +142,56 @@ impl JsonValue {
         _ => self,
     };
 
-    pub fun array_len(self): i64 = self.get_array().len();
+    pub fun try_array_len(self): Result[i64, JsonValueError] =
+        self
+            .try_get_array()
+            .map(fun (values) { values.len() });
 
-    pub fun array_is_empty(self): bool = self.get_array().is_empty();
+    pub fun array_len(self): i64 =
+        self
+            .try_array_len()
+            .expect("should get array length");
 
-    pub fun array_get(self, index: i64): JsonValue = self.get_array()[index];
+    pub fun try_array_is_empty(self): Result[bool, JsonValueError] =
+        self
+            .try_get_array()
+            .map(fun (values) { values.is_empty() });
+    
+    pub fun array_is_empty(self): bool =
+        self
+            .try_array_is_empty()
+            .expect("should get if array is empty");
 
-    pub fun array_set(self, index: i64, value: JsonValue): unit {
-        let values = self.get_array();
+    pub fun try_array_get(self, index: i64): Result[JsonValue, JsonValueError] =
+         self
+            .try_get_array()
+            .map(fun (values) { values[index] });
 
-        values[index] = value;
-    }
+    pub fun array_get(self, index: i64): JsonValue =
+        self
+            .try_array_get(index)
+            .expect($"should get index '{index}' from array");
 
+    pub fun try_array_set(self, index: i64, value: JsonValue): Result[unit, JsonValueError] =
+        self
+            .try_get_array()
+            .map(fun (values) { values[index] = value; });
+
+    pub fun array_set(self, index: i64, value: JsonValue): unit =
+        self
+            .try_array_set(index, value)
+            .expect($"should set value at index {index}");
+
+    pub fun try_array_push(self, value: JsonValue): Result[unit, JsonValueError] =
+        self
+            .try_get_array()
+            .map(fun (values) { values.push(value) });
+    
     // Adds a value at the end
-    pub fun array_push(self, value: JsonValue): unit {
-        self.get_array().push(value);
-    }
+    pub fun array_push(self, value: JsonValue): unit =
+        self
+        .try_array_push(value)
+        .expect("should push value to array");
 
     // Adds each value at the end, in order
     pub fun array_extend(self, new_values: [JsonValue]): unit {
@@ -103,7 +204,18 @@ impl JsonValue {
     }
 
     // Removes and returns the last value
-    pub fun array_pop(self): JsonValue =self.get_array().pop().expect("should have a value to pop");
+    pub fun try_array_pop(self): Result[JsonValue, JsonValueError] =
+        self
+            .try_get_array()
+            .map(fun (values) {
+                values.pop().expect("should have value to pop")
+            });
+
+    // Removes and returns the last value
+    pub fun array_pop(self): JsonValue =
+        self
+            .try_array_pop()
+            .expect("should pop value from array");
 
     // Puts a value at `index`, moving the values after it up
     pub fun array_insert(self, index: i64, value: JsonValue): unit {

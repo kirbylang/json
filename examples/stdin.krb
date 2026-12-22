@@ -1,8 +1,7 @@
 fun main(): unit {
     let input = @stdin();
 
-    let tokens = json::lex(input).expect("should lex input");
-    let obj = json::parse(tokens).expect("should parse input");
+    let json = load_json_from_string(input);
 
-    @println(obj);
+    @println(json);
 }
