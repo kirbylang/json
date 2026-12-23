@@ -6,19 +6,10 @@ An example JSON parser written in [Kirby](https://github.com/kirbylang/kirbylang
 
 1. Install the Kirby CLI [krb](https://kirbylang.github.io/kirbylang/cli.html#installation)
 
-## Running
-
-```shell
-krb run -- example.json
-krb run bin/main.krb example.json
-cat example.json | krb run
-```
-
 ## Examples
 
 ```shell
 krb example json-types
-krb example krb-project-config
 cat example.json | krb example stdin
 ```
 

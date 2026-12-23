@@ -1,9 +1,9 @@
 // Pushed values go on the end of an array, and pop takes the last one back
 fun main(): unit {
-    let queue = json::JsonValue::Array(json::JsonArray.default());
+    let queue = json::array([]);
 
-    queue.array_push(json::JsonValue::String("Ana"));
-    queue.array_push(json::JsonValue::String("Ben"));
+    queue.array_push(json::str("Ana"));
+    queue.array_push(json::str("Ben"));
     @println(queue);
 
     @println(queue.array_pop());

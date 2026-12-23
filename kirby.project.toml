@@ -13,5 +13,8 @@ libs = [
         "json",
         "src/parser.krb",
     ],
-    "src/lib.krb",
+    [
+        "json",
+        "src/lib.krb",
+    ],
 ]

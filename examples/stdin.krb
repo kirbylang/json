@@ -1,7 +1,7 @@
 fun main(): unit {
     let input = @stdin();
 
-    let json = load_json_from_string(input);
+    let json = json::load_from_string(input);
 
     @println(json);
 }

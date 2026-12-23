@@ -1,6 +1,7 @@
 panic: should read number: Invalid number: Leading zero in number at 1
 [stdlib/stdlib.krb:1554:35] in expect()
 [src/lexer.krb:115:68] in json::lex()
-[src/lib.krb:16:18] in load_json_from_string()
-[src/lib.krb:5:10] in load_json()
+[src/lib.krb:21:12] in json::try_load_from_string()
+[src/lib.krb:32:5] in json::load_from_string()
+[bin/main.krb:21:9] in load_json()
 [bin/main.krb:2:16] in main()

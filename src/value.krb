@@ -1,3 +1,15 @@
+fun number(value: f64): json::JsonValue =
+    json::JsonValue::Number(value);
+
+fun str(value: string): json::JsonValue =
+    json::JsonValue::String(value);
+
+fun boolean(value: bool): json::JsonValue =
+    json::JsonValue::Bool(value);
+
+fun array(values: [json::JsonValue]): json::JsonValue =
+    json::JsonValue::Array(json::JsonArray.new(values));
+
 enum JsonValueError {
     ExpectedType {
         expected: string,
@@ -39,6 +51,8 @@ impl JsonArray {
     pub fun push(self, value: JsonValue): unit = self.values.push(value);
     pub fun insert(self, index: i64, value: JsonValue): unit = self.values.insert(index, value);
     pub fun pop(self): Option[JsonValue] = self.values.pop();
+    pub fun filter(self, filter: fun (JsonValue) => bool): Self =
+        Self.new(self.values.filter(filter));
     pub fun clear(self): unit = self.values.clear();
     pub fun remove(self, index: i64): JsonValue = self.values.remove(index);
     pub fun map(self, map: fun (JsonValue) => JsonValue): JsonArray =
@@ -242,6 +256,16 @@ impl JsonValue {
             .try_array_set(index, value)
             .expect($"should set value at index {index}");
 
+    pub fun try_array_filter(self, filter: fun (JsonValue) => bool): Result[JsonValue, JsonValueError] =
+        self
+            .try_get_array()
+            .map(fun (array) { JsonValue::Array(array.filter(filter )) });
+
+    pub fun array_filter(self, filter: fun (JsonValue) => bool): JsonValue =
+        self
+            .try_array_filter(filter)
+            .expect("should filter array");
+
     pub fun try_array_push(self, value: JsonValue): Result[unit, JsonValueError] =
         self
             .try_get_array()
@@ -273,36 +297,61 @@ impl JsonValue {
 
     // Removes and returns the last value
     pub fun array_pop(self): JsonValue =
-        self
-            .try_array_pop()
+        self.try_array_pop()
             .expect("should pop value from array");
 
     // Puts a value at `index`, moving the values after it up
+    pub fun try_array_insert(self, index: i64, value: JsonValue): Result[unit, JsonValueError] =
+        self.try_get_array()
+            .map(fun (values) { values.insert(index, value) });
+
+    // Puts a value at `index`, moving the values after it up
     pub fun array_insert(self, index: i64, value: JsonValue): unit {
-        self.get_array().insert(index, value);
+        self.try_array_insert(index, value)
+            .expect($"should insert value at {index}");
     }
 
     // Removes and returns the value at `index`
-    pub fun array_remove(self, index: i64): JsonValue = self.get_array().remove(index);
+    pub fun try_array_remove(self, index: i64): Result[JsonValue, JsonValueError] =
+        self.try_get_array()
+            .map(fun (array) { array.remove(index) });
 
-    pub fun array_clear(self): unit {
-        self.get_array().clear();
-    }
+    // Removes and returns the value at `index`
+    pub fun array_remove(self, index: i64): JsonValue =
+        self.try_array_remove(index)
+            .expect($"should remove value at {index}");
 
-    pub fun array_contains(self, value: JsonValue): bool = self.array_index_of(value) != -1;
+    pub fun try_array_clear(self): Result[unit, JsonValueError] =
+        self.try_get_array()
+            .map(fun (array) { array.clear() });
+
+    pub fun array_clear(self): unit =
+        self.try_array_clear()
+            .expect("should clear array");
+
+    pub fun try_array_contains(self, value: JsonValue): Result[bool, JsonValueError] =
+        self.try_array_index_of(value)
+            .map(fun (value) { value != -1});
+
+    pub fun array_contains(self, value: JsonValue): bool =
+        self.try_array_contains(value)
+            .expect($"should search array for value '{value}'");
 
     // Index of the first equal value, or -1
-    pub fun array_index_of(self, value: JsonValue): i64 {
-        let values = self.get_array();
-
-        for (var i = 0; i < values.len(); i = i + 1) {
-            if (values.get(i).equals(value)) {
-                return i;
+    pub fun try_array_index_of(self, value: JsonValue): Result[i64, JsonValueError] =
+        self.try_get_array().map(fun (values) {
+            for (var i = 0; i < values.len(); i = i + 1) {
+                if (values.get(i).equals(value)) {
+                    return i;
+                }
             }
-        }
 
-        -1
-    }
+            -1
+        });
+
+    pub fun array_index_of(self, value: JsonValue): i64 =
+        self.try_array_index_of(value)
+            .expect($"should get index of value '{value}'");
 
     // The number of pairs, counting repeated keys
     pub fun object_len(self): i64 = self.get_object().len();
@@ -424,6 +473,18 @@ impl Display for JsonValue {
         },
         Self::Null => "null",
     };
+}
+
+impl Mod for JsonValue {
+    fun mod(self, other: Self): Self {
+        match (self) {
+            JsonValue::Number(number) => match (other) {
+                JsonValue::Number(other_number) => JsonValue::Number(number % other_number),
+                _ => @panic("!!! a")
+            },
+            bad => @panic($"!!! b: {bad.type_name()}"),
+        }
+    }
 }
 
 fun escape_string(text: string): string {

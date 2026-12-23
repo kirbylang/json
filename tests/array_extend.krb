@@ -1,7 +1,7 @@
 // Extending an array adds every item of a list, in order
 fun main(): unit {
-    let playlist = load_json_from_string("[\"intro\"]");
+    let playlist = load_from_string("[\"intro\"]");
 
-    playlist.array_extend([json::JsonValue::String("verse"), json::JsonValue::String("outro")]);
+    playlist.array_extend([json::str("verse"), json::str("outro")]);
     @println(playlist);
 }

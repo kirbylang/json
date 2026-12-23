@@ -1,6 +1,6 @@
 fun main(): unit {
     let json = load_json();
-    let json2 = load_json_from_string(json.to_string());
+    let json2 = json::load_from_string(json.to_string());
 
     @assert(
         json.to_string() == json2.to_string(),
@@ -11,3 +11,11 @@ fun main(): unit {
 
     @println(json);
 }
+
+// If a file path was passed, load that json file
+// If not, read the json from stdin
+fun load_json(): json::JsonValue =
+    if (@argc() == 2)
+        json::load_from_file(@argv(1).unwrap())
+    else
+        json::load_from_string(@stdin());

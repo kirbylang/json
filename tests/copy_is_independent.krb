@@ -1,9 +1,13 @@
 // Changing a copy, at any depth, leaves the original alone
 fun main(): unit {
-    let original = load_json_from_string("{\"teams\": [{\"members\": [\"Ana\"]}]}");
+    let original = load_from_string("{\"teams\": [{\"members\": [\"Ana\"]}]}");
     let draft = original.copy();
 
-    draft.object_get("teams").array_get(0).object_get("members").array_push(json::JsonValue::String("Ben"));
+    draft
+        .object_get("teams")
+        .array_get(0)
+        .object_get("members")
+        .array_push(json::str("Ben"));
 
     @println(original);
     @println(draft);

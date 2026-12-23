@@ -1,6 +1,6 @@
 // Clearing an object leaves it with no keys
 fun main(): unit {
-    let session = load_json_from_string("{\"user\": \"Ana\", \"token\": \"abc\"}");
+    let session = load_from_string("{\"user\": \"Ana\", \"token\": \"abc\"}");
 
     @println(session.object_len());
     @println(session.object_is_empty());

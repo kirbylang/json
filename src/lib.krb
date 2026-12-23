@@ -1,20 +1,50 @@
-// If a file path was passed, load that json file
-// If not, read the json from stdin
-fun load_json(): json::JsonValue =
-    if (@argc() == 2) load_json_from_file(@argv(1).unwrap())
-    else load_json_from_string(@stdin());
+// Load JSON from a file by path
+// 
+// Returns a result of the value or an error
+fun try_load_from_file(path: string): Result[json::JsonValue, JsonError] =
+    match (@read_file_to_string(path)) {
+        Result::Ok(input) => try_load_from_string(input),
+        Result::Err(err) => Result::Err(JsonError::LoadFromFileError(err))
+    };
 
 // Load JSON from a file by path
-fun load_json_from_file(path: string): json::JsonValue {
-    let input = @read_file_to_string(path).expect($"should read file at path '{path}'");
-    
-    load_json_from_string(input)
-}
+// 
+// It will panic if the file can't be loaded or parsed
+fun load_from_file(path: string): json::JsonValue =
+    try_load_from_file(path)
+        .expect($"shoud load json from file '{path}'");
 
 // Load JSON from a string
-fun load_json_from_string(input: string): json::JsonValue {
-    let tokens = json::lex(input).expect("should lex input");
-    let json = json::parse(tokens).expect("should parse input"); 
+// 
+// Returns a result of the value or an error
+fun try_load_from_string(input: string): Result[json::JsonValue, JsonError] =
+    match (json::lex(input)) {
+        Result::Ok(tokens) =>
+            json::parse(tokens)
+                .map_err(fun (err) { JsonError::ParseError(err) }),
+        Result::Err(err) => Result::Err(JsonError::LexError(err)),
+    };
 
-    json
+// Load JSON from a string
+// 
+// It will panic if the string can't be parsed
+fun load_from_string(input: string): json::JsonValue =
+    try_load_from_string(input)
+        .expect("should load json from string");
+
+enum JsonError {
+    LexError(json::LexError),
+    ParseError(json::ParseError),
+    JsonValueError(json::JsonValueError),
+    LoadFromFileError(string),
+}
+
+impl Display for JsonError {
+    fun to_string(self): string =
+        match (self) {
+            JsonError::LexError(err) => err.to_string(),
+            JsonError::ParseError(err) => err.to_string(),
+            JsonError::JsonValueError(err) => err.to_string(),
+            JsonError::LoadFromFileError(err) => err,
+        };
 }
