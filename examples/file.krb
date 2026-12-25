@@ -1,8 +1,13 @@
+// Use `json::try_load_from_file` to load JSON files
+
 fun main(): unit {
     match (@argv(1)) {
         Option::Some(path) => match (json::try_load_from_file(path)) {
             Result::Ok(value) => @println(value),
-            Result::Err(err) => @eprintln($"Error! {err}"),
+            Result::Err(err) => {
+                @eprintln($"Error! {err}");
+                @exit(1);
+            },
         },
         Option::None => {
             let cmd = @argv(0).unwrap();
