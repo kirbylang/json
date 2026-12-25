@@ -1,7 +1,8 @@
 fun main(): unit {
-    let input = @stdin();
+    let stdin = @stdin();
 
-    let json = json::load_from_string(input);
-
-    @println(json);
+    match (json::try_load_from_string(stdin)) {
+        Result::Ok(value) => @println(value),
+        Result::Err(err) => @eprintln($"Error! {err}"),
+    }
 }
