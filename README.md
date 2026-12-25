@@ -10,6 +10,7 @@ An example JSON parser written in [Kirby](https://github.com/kirbylang/kirbylang
 
 ```shell
 krb example json-types
+krb example file example.json
 cat example.json | krb example stdin
 ```
 

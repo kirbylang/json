@@ -1,0 +1,14 @@
+fun main(): unit {
+    match (@argv(1)) {
+        Option::Some(path) => match (json::try_load_from_file(path)) {
+            Result::Ok(value) => @println(value),
+            Result::Err(err) => @eprintln($"Error! {err}"),
+        },
+        Option::None => {
+            let cmd = @argv(0).unwrap();
+            
+            @eprintln($"Usage: {cmd} <path>");
+            @exit(2);
+        }
+    }   
+}
