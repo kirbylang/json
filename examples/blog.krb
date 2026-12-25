@@ -1,0 +1,25 @@
+fun main(): unit {
+    let user = make_user("testuser");
+
+    let posts = json::array([
+        make_post("First post", "This is my first post", user),
+    ]);
+
+    @println(posts);
+}
+
+fun make_user(username: string): json::JsonValue =
+    json::obj([
+        ("username", json::str(username)),
+        ("id", json::str($"{username}::{username.len()}")),
+    ]);
+
+fun make_post(
+        title: string,
+        body: string,
+        user: json::JsonValue,
+    ): json::JsonValue = json::obj([
+        ("title", json::str(title)),
+        ("body", json::str(body)),
+        ("user_id", user.object_get("id"))
+    ]);

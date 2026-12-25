@@ -10,6 +10,11 @@ fun boolean(value: bool): json::JsonValue =
 fun array(values: [json::JsonValue]): json::JsonValue =
     json::JsonValue::Array(json::JsonArray.new(values));
 
+fun obj(values: [(string, json::JsonValue)]): json::JsonValue =
+    json::JsonValue::Object(values);
+
+let null = JsonValue::Null;
+
 enum JsonValueError {
     ExpectedType {
         expected: string,
