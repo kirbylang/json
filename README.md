@@ -9,33 +9,189 @@ An example JSON parser written in [Kirby](https://github.com/kirbylang/kirbylang
 ## Examples
 
 ```shell
-krb example json-types
+krb example types
 krb example file example.json
 cat example.json | krb example stdin
 ```
 
-## Working with values
+## API
 
-`JsonValue` methods read and change a parsed document.
+### Values
 
 ```kirby
-let user = load_json_from_string("{\"name\": \"Ana\", \"tags\": []}");
+enum JsonValue {
+    String(string),
+    Number(f64),
+    Bool(bool),
+    Array(JsonArray),
+    Object([(string, JsonValue)]),
+    Null
+}
 
-user.object_set("age", json::JsonValue::Number(31));
-user.object_get("tags").array_push(json::JsonValue::String("admin"));
-
-@println(user); // {"name": "Ana", "tags": ["admin"], "age": 31}
+struct JsonArray {
+    values: [JsonValue];
+}
 ```
 
-| Kind   | Methods                                                                                                                                                                               |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Array  | `array_len`, `array_is_empty`, `array_get`, `array_set`, `array_push`, `array_extend`, `array_pop`, `array_insert`, `array_remove`, `array_clear`, `array_contains`, `array_index_of` |
-| Object | `object_len`, `object_is_empty`, `object_has`, `object_get`, `object_set`, `object_remove`, `object_keys`, `object_values`, `object_clear`                                            |
-| Any    | `copy`, and `is_*` / `get_*` for each kind                                                                                                                                            |
+#### Constructing Values
 
-A method used on the wrong kind of value, a missing key, an index out of
-range and `array_pop` on an empty array all stop the program. Use
-`object_has` to check for a key first.
+You can construct `JsonValue` using:
+
+- `json::null`
+- `json::str(string)`
+- `json::number(f64)`
+- `json::boolean(bool)`
+- `json::array[T: ToJson]([T])`
+
+Kirby primitive values (`string`, `f64`, `bool`, `[T: ToJson]`) can be converted to `JsonValue` using `.to_json()`:
+
+```kirby
+@assert(123f64.to_json() == json::number(123), "these are the same");
+@assert("Hello World".to_json() == json::string("Hello World"), "these are the same");
+@assert(true.to_json() == json::boolean(true), "these are the same");
+@assert(false.to_json() == json::boolean(false), "these are the same");
+```
+
+Lists can be converted as well:
+
+```kirby
+let numbers: [f64] = [1, 2, 3, 4];
+
+@assert(
+    numbers.to_json() == json::array(numbers),
+    ""
+);
+```
+
+### Parsing A String
+
+```kirby
+fun main(): unit {
+    let value = json::load_from_string(stdin);
+
+    @println(value);
+}
+```
+
+The `json::try_load_from_string` function returns `Result[json::JsonValue, json::JsonError]`.
+
+```kirby
+fun main(): unit {
+    match (json::try_load_from_string(stdin)) {
+        Result::Ok(value) => @println(value),
+        Result::Err(err) => @eprintln($"Error! {err}"),
+    }
+}
+```
+
+### Loading A File
+
+```kirby
+fun main(): unit {
+    match (@argv(1)) {
+        Option::Some(path) => {
+            let value = json::try_load_from_file(path);
+
+            @println(value);
+        },
+        Option::None => {
+            let cmd = @argv(0).unwrap();
+
+            @eprintln($"Usage: {cmd} <path>");
+            @exit(2);
+        }
+    }
+}
+```
+
+The `json::try_load_from_file` function returns `Result[json::JsonValue, json::JsonError]`.
+
+```kirby
+fun main(): unit {
+    match (@argv(1)) {
+        Option::Some(path) => match (json::try_load_from_file(path)) {
+            Result::Ok(value) => @println(value),
+            Result::Err(err) => {
+                @eprintln($"Error! {err}");
+                @exit(1);
+            },
+        },
+        Option::None => {
+            let cmd = @argv(0).unwrap();
+
+            @eprintln($"Usage: {cmd} <path>");
+            @exit(2);
+        }
+    }
+}
+```
+
+### Errors
+
+```kirby
+enum JsonError {
+    LexError(json::LexError),
+    ParseError(json::ParseError),
+    JsonValueError(json::JsonValueError),
+    LoadFromFileError(string),
+}
+```
+
+#### Lexing Errors
+
+```kirby
+enum LexError {
+    InvalidCharacter {
+        char: string,
+        index: i64,
+    },
+    UnexpectedEndOfInputReadingKeyword(string),
+    UnexpectedCharacterReadingKeyword {
+        char: string,
+        keyword: string,
+    },
+    UnterminatedString,
+    UnescapedControlCharacter {
+        index: i64
+    },
+    UnsupportedEscapeCharacter {
+        char: string,
+        index: i64
+    },
+    InvalidEscapeCharacter {
+        char: string,
+        index: i64
+    },
+    InvalidNumber {
+        reason: string
+    }
+}
+```
+
+#### Parsing Errors
+
+```kirby
+enum ParseError {
+    UnexpectedToken {
+        actual: Token,
+        expected: Option[Token],
+    },
+    ObjectExpectedStringKeyButGot(Token),
+}
+```
+
+#### Value Errors
+
+```kirby
+enum JsonValueError {
+    ExpectedType {
+        expected: string,
+        actual: string,
+    },
+    UndefinedObjectKey(string),
+    OutOfBounds(i64),
+}
+```
 
 ## example.json
 

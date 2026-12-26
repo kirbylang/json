@@ -7,13 +7,40 @@ fun str(value: string): json::JsonValue =
 fun boolean(value: bool): json::JsonValue =
     json::JsonValue::Bool(value);
 
-fun array(values: [json::JsonValue]): json::JsonValue =
-    json::JsonValue::Array(json::JsonArray.new(values));
+fun array[T: ToJson](values: [T]): json::JsonValue =
+    json::JsonValue::Array(json::JsonArray.new(values.map(json::map_to_json)));
 
-fun obj(values: [(string, json::JsonValue)]): json::JsonValue =
-    json::JsonValue::Object(values);
+fun array_default(): json::JsonValue =
+    json::JsonValue::Array(json::JsonArray.default());
+
+fun obj[T: ToJson](values: [(string, T)]): json::JsonValue =
+    json::JsonValue::Object(values.map(fun (pair) {
+        (pair.0, pair.1.to_json())
+    }));
 
 let null = JsonValue::Null;
+
+fun map_to_json[T: ToJson](value: T): json::JsonValue = value.to_json();
+
+trait ToJson {
+    fun to_json(self): JsonValue;
+}
+
+impl ToJson for string {
+    fun to_json(self): JsonValue = str(self);
+}
+
+impl ToJson for f64 {
+    fun to_json(self): JsonValue = number(self);
+}
+
+impl ToJson for bool {
+    fun to_json(self): JsonValue = boolean(self);
+}
+
+impl[T: ToJson] ToJson for [T] {
+    fun to_json(self): JsonValue = array(self);
+}
 
 enum JsonValueError {
     ExpectedType {
@@ -102,6 +129,10 @@ enum JsonValue {
     Array(JsonArray),
     Object([(string, JsonValue)]),
     Null
+}
+
+impl ToJson for JsonValue {
+    fun to_json(self): Self = self;
 }
 
 impl JsonValue {

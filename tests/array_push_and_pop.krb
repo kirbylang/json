@@ -1,6 +1,6 @@
 // Pushed values go on the end of an array, and pop takes the last one back
 fun main(): unit {
-    let queue = json::array([]);
+    let queue = json::array_default();
 
     queue.array_push(json::str("Ana"));
     queue.array_push(json::str("Ben"));

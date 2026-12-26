@@ -1,4 +1,4 @@
 panic: should push value to array: JSON value expected to be type 'array' but got 'object'
 [stdlib/stdlib.krb:1554:35] in expect()
-[../src/value.krb:278:10] in array_push()
+[../src/value.krb:314:10] in array_push()
 [array_push_on_object_errors.krb:3:28] in main()

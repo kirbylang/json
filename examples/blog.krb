@@ -1,25 +1,53 @@
 fun main(): unit {
-    let user = make_user("testuser");
+    let user = User.new("testuser").to_json();
 
     let posts = json::array([
-        make_post("First post", "This is my first post", user),
+        Post.new("First post", "This is my first post", user).to_json(),
     ]);
 
     @println(posts);
 }
 
-fun make_user(username: string): json::JsonValue =
-    json::obj([
-        ("username", json::str(username)),
-        ("id", json::str($"{username}::{username.len()}")),
-    ]);
+struct User {
+    id: string;
+    pub username: string;
+}
 
-fun make_post(
-        title: string,
-        body: string,
-        user: json::JsonValue,
-    ): json::JsonValue = json::obj([
-        ("title", json::str(title)),
-        ("body", json::str(body)),
-        ("user_id", user.object_get("id"))
-    ]);
+impl User {
+    pub fun new(username: string): Self = Self {
+        id: $"{username}::{username.len()}",
+        username,
+    };
+}
+
+impl json::ToJson for User {
+    fun to_json(self): json::JsonValue =
+        json::obj([
+            ("id", self.id.to_json()),
+            ("username", self.username.to_json()),
+        ]);
+}
+
+struct Post {
+    pub title: string;
+    pub body: string;
+    pub user_id: string;
+}
+
+impl Post {
+    pub fun new(title: string, body: string, user: json::JsonValue): Self =
+        Post {
+            title,
+            body,
+            user_id: user.object_get("id").get_string()
+        };
+}
+
+impl json::ToJson for Post {
+    fun to_json(self): json::JsonValue =
+        json::obj([
+            ("title", self.title.to_json()),
+            ("body", self.body.to_json()),
+            ("user_id", self.user_id.to_json()),
+        ]);
+}

@@ -1,0 +1,64 @@
+fun main(): unit {
+    let json = json::obj([
+        ("null", json::null),
+        ("string", json::str("Hello World")),
+        ("number", json::number(123)),
+        ("array", json::array([123f64])),
+        ("bool_true", json::boolean(true)),
+        ("bool_false", json::boolean(false)),
+    ]);
+
+    @assert(json.object_get("null") == json::null, "");
+    @assert(json.object_get("string") == "Hello World".to_json(), "");
+    @assert(json.object_get("number") == 123f64.to_json(), "");
+    @assert(json.object_get("array") == json::array([123f64]), "");
+    @assert(json.object_get("bool_true") == true.to_json(), "");
+    @assert(json.object_get("bool_false") == false.to_json(), "");
+
+    @assert(
+        "Hello World".to_json() == json::str("Hello World") &&
+        json::str("Hello World") == json::JsonValue::String("Hello World"),
+        "these are all the same"
+    );
+
+    @assert(
+        "Hello World".to_json() == json::str("Hello World") &&
+        json::str("Hello World") == json::JsonValue::String("Hello World"),
+        "these are all the same"
+    );
+
+    @assert(
+       123f64.to_json() == json::number(123) &&
+        json::number(123) == json::JsonValue::Number(123),
+        "these are all the same"
+    );
+
+    @assert(
+       true.to_json() == json::boolean(true) &&
+        json::boolean(true) == json::JsonValue::Bool(true),
+        "these are all the same"
+    );
+
+    @assert(
+       false.to_json() == json::boolean(false) &&
+        json::boolean(false) == json::JsonValue::Bool(false),
+        "these are all the same"
+    );
+
+    let numbers: [f64] = [1, 2, 3, 4];
+
+    @assert(
+        numbers.to_json() == json::array([1f64, 2f64, 3f64, 4f64]),
+        "these are all the same"
+    );
+
+    @assert(
+        numbers.to_json() == json::JsonValue::Array(json::JsonArray.new([
+            1f64.to_json(), 
+            2f64.to_json(),
+            3f64.to_json(),
+            4f64.to_json(),
+        ])),
+        "these are all the same"
+    );
+}
